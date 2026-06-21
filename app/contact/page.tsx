@@ -4,7 +4,6 @@ import React, { useState } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import emailjs from '@emailjs/browser'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -32,18 +31,19 @@ export default function ContactPage() {
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsSubmitting(true)
     try {
-      await emailjs.send(
-        'service_xx6xdbq',
-        'template_d13p3kz',
-        data,
-        'A-fP1LuJZRDHQGw7W'
-      )
+      const res = await fetch("/api/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "contact", data }),
+      })
+      const json = await res.json()
+      if (!json.ok) throw new Error(json.error || "Send failed")
       toast({
         title: "Message Sent",
-        description: "We've received your message and will get back to you soon.",
+        description: "We've received your message and will get back to you within 24 hours.",
       })
       reset()
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "There was an error sending your message. Please try again.",
@@ -55,8 +55,14 @@ export default function ContactPage() {
   }
 
   return (
+    <div className="min-h-screen bg-white dark:bg-[hsl(213,45%,7%)]">
+      {/* Hero */}
+      <div className="bg-primary dark:bg-[hsl(213,45%,7%)] py-16 text-center border-b border-primary/20">
+        <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-2">Get in Touch</p>
+        <h1 className="text-4xl sm:text-5xl font-bold text-white mb-3" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>Contact Us</h1>
+        <p className="text-white/70 max-w-md mx-auto">We're here to help with any property questions, escrow inquiries, or general support.</p>
+      </div>
     <div className="container mx-auto px-4 py-12 max-w-6xl">
-      <h1 className="text-4xl font-bold text-center mb-12">Contact Us</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         <Card>
@@ -197,6 +203,7 @@ export default function ContactPage() {
           </CardContent>
         </Card>
       </div>
+    </div>
     </div>
   )
 }

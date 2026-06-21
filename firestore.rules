@@ -1,0 +1,145 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ───────────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.role == 'superAdmin';
+    }
+    function isAdmin() {
+      return isSignedIn() &&
+        (request.auth.token.role == 'superAdmin' || request.auth.token.role == 'admin');
+    }
+
+    // ── Properties ────────────────────────────────────────────────────────
+    // Listings are PUBLIC — anyone can browse them.
+    match /properties/{propertyId} {
+      allow read: if true;
+
+      // Create: signed-in user listing under their own uid.
+      allow create: if isSignedIn()
+        && request.resource.data.agentId == request.auth.uid;
+
+      // Update / delete: only the owner or an admin.
+      allow update: if (isSignedIn() && resource.data.agentId == request.auth.uid) || isAdmin();
+      allow delete: if (isSignedIn() && resource.data.agentId == request.auth.uid) || isAdmin();
+    }
+
+    // ── Lands ─────────────────────────────────────────────────────────────
+    match /lands/{landId} {
+      allow read: if true;
+
+      allow create: if isSignedIn()
+        && request.resource.data.agentId == request.auth.uid;
+
+      allow update: if (isSignedIn() && resource.data.agentId == request.auth.uid) || isAdmin();
+      allow delete: if (isSignedIn() && resource.data.agentId == request.auth.uid) || isAdmin();
+    }
+
+    // ── Favorites ─────────────────────────────────────────────────────────
+    // Each user reads/writes only their own favorites.
+    match /favorites/{favoriteId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ── Users / Profiles ──────────────────────────────────────────────────
+    match /users/{userId} {
+      // Public profiles (agent name/photo shown on listings) — readable by anyone.
+      allow read: if true;
+      allow create: if isOwner(userId);
+      // Can't self-assign an admin role.
+      allow update: if isOwner(userId) && !('role' in request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // ── Escrow Requests ───────────────────────────────────────────────────
+    match /escrowRequests/{requestId} {
+      allow read: if isSignedIn()
+        && (resource.data.buyerId == request.auth.uid
+            || resource.data.sellerId == request.auth.uid
+            || isAdmin());
+
+      allow create: if isSignedIn()
+        && request.resource.data.buyerId == request.auth.uid;
+
+      // Buyer or seller can update status (agree / cancel); admin anything.
+      allow update: if isSignedIn()
+        && (resource.data.buyerId == request.auth.uid
+            || resource.data.sellerId == request.auth.uid
+            || isAdmin());
+
+      allow delete: if isAdmin();
+    }
+
+    // ── Escrow Transactions (admin-managed) ───────────────────────────────
+    match /escrowTransactions/{txId} {
+      allow read: if isSignedIn()
+        && (resource.data.buyerId == request.auth.uid
+            || resource.data.sellerId == request.auth.uid
+            || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ── Conversations (in-app messaging) ──────────────────────────────────
+    match /conversations/{convId} {
+      allow read: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.participantIds;
+
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds;
+
+        allow create: if isSignedIn()
+          && request.resource.data.senderId == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds;
+
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ── Inquiries ─────────────────────────────────────────────────────────
+    match /inquiries/{inquiryId} {
+      allow read: if isSignedIn()
+        && (resource.data.senderId == request.auth.uid
+            || resource.data.agentId == request.auth.uid
+            || isAdmin());
+      allow create: if isSignedIn()
+        && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // ── Blog Posts ────────────────────────────────────────────────────────
+    match /blogPosts/{postId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ── Admin Config ──────────────────────────────────────────────────────
+    match /adminConfig/{docId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ── Catch-all: deny ───────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

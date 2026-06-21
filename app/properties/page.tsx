@@ -1,4 +1,4 @@
-//app/properties/page.tsx
+﻿//app/properties/page.tsx
 
 "use client"
 
@@ -17,21 +17,27 @@ import {
   Ruler,
   Heart,
   Share2,
-  Phone,
-  Mail,
   Car,
   Calendar,
   Building,
   Home,
+  Shield,
+  MessageSquare,
+  Loader2,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { collection, getDocs, query, orderBy } from "firebase/firestore"
-import { db } from "@/utils/firebase/config"
+import { db, auth } from "@/utils/firebase/config"
+import { useAuthState } from "react-firebase-hooks/auth"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 import { useCurrency } from "@/hooks/useCurrency"
 import { useFavorites } from "@/hooks/useFavorites"
 import { ShareModal } from "@/components/ShareModal"
+import { MessageDrawer, type MessageTarget } from "@/components/MessageDrawer"
+import { getListingBadge } from "@/lib/listing"
+import { useToast } from "@/hooks/use-toast"
 
 interface Property {
   id: string
@@ -85,6 +91,7 @@ interface Property {
   images: string[]
   virtualTour?: string
   floorPlan?: string
+  agentId?: string
   agentName: string
   agentPhone: string
   agentEmail: string
@@ -136,9 +143,14 @@ export default function PropertiesPage() {
   const [lands, setLands] = useState<Land[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const { convertAndFormat, loading: currencyLoading } = useCurrency()
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites()
+  const [user] = useAuthState(auth)
+  const router = useRouter()
+  const { toast } = useToast()
   const [shareModal, setShareModal] = useState<{
     isOpen: boolean
     property?: Property | Land
@@ -234,6 +246,27 @@ export default function PropertiesPage() {
     setShareModal({ isOpen: true, property, type })
   }
 
+  const handleMessage = (property: Property) => {
+    if (!user) { router.push("/auth?tab=signin"); return }
+
+    if (property.agentId && property.agentId === user.uid) {
+      toast({ title: "This is your own listing", description: "You can't message yourself." })
+      return
+    }
+
+    // Always open the in-app chat drawer. The drawer handles a missing
+    // seller account gracefully (no WhatsApp, no dead-ends).
+    setMessageTarget({
+      propertyId: property.id,
+      propertyTitle: property.title,
+      propertyImage: property.images?.[0] || "",
+      sellerId: property.agentId || "",
+      sellerName: property.agentName || "Seller",
+    })
+    setDrawerOpen(true)
+  }
+
+  /* ── Redesigned property card ───────────────────────────────── */
   const PropertyCard = ({ property }: { property: Property }) => (
     <Card className="group hover:shadow-xl transition-all duration-300 border-0 shadow-md overflow-hidden">
       <div className="relative">
@@ -245,17 +278,17 @@ export default function PropertiesPage() {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute top-3 left-3 flex gap-2">
-          <Badge className="bg-blue-600 hover:bg-blue-700">
-            {property.listingType === "For Sale" ? "SALE" : property.listingType === "For Rent" ? "RENT" : "LEASE"}
+          <Badge className={`border-0 text-[11px] font-semibold ${getListingBadge(property.listingType).className}`}>
+            {getListingBadge(property.listingType).label}
           </Badge>
-          {property.featured && <Badge className="bg-orange-600 hover:bg-orange-700">FEATURED</Badge>}
+          {property.featured && <Badge className="bg-accent hover:bg-accent/90 text-white border-0 text-[11px] font-semibold">Featured</Badge>}
         </div>
         <div className="absolute top-3 right-3 flex gap-2">
           <Button
             size="icon"
             variant="secondary"
             className={`h-8 w-8 bg-white/90 hover:bg-white transition-colors ${
-              isFavorite(property.id) ? "text-red-500" : "text-gray-600"
+              isFavorite(property.id) ? "text-red-500" : "text-muted-foreground"
             }`}
             onClick={() => handleFavoriteToggle(property, "property")}
           >
@@ -274,30 +307,30 @@ export default function PropertiesPage() {
 
       <CardContent className="p-4">
         <div className="flex justify-between items-start mb-2">
-          <h3 className="font-bold text-lg text-gray-900 group-hover:text-blue-600 transition-colors">
+          <h3 className="font-bold text-lg text-foreground group-hover:text-primary transition-colors">
             <Link href={`/properties/${property.id}`}>{property.title || "Untitled Property"}</Link>
           </h3>
           <div className="text-right">
-            <div className="text-xl font-bold text-blue-600">
+            <div className="text-xl font-bold text-primary">
               {currencyLoading ? "Loading..." : convertAndFormat(property.price || 0)}
             </div>
-            {property.priceType === "monthly" && <div className="text-sm text-gray-500">per month</div>}
+            {property.priceType === "monthly" && <div className="text-sm text-muted-foreground">per month</div>}
             {property.maintenanceFee && (
-              <div className="text-xs text-gray-500">
+              <div className="text-xs text-muted-foreground">
                 +{currencyLoading ? "Loading..." : convertAndFormat(property.maintenanceFee)}/mo maintenance
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center text-gray-600 mb-3">
+        <div className="flex items-center text-muted-foreground mb-3">
           <MapPin className="h-4 w-4 mr-1" />
           <span className="text-sm">
             {property.address || "Address not specified"}, {property.city || "City not specified"}
           </span>
         </div>
 
-        <div className="flex items-center gap-4 mb-3 text-sm text-gray-600">
+        <div className="flex items-center gap-4 mb-3 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Bed className="h-4 w-4" />
             <span>{property.bedrooms || 0} BD</span>
@@ -319,7 +352,7 @@ export default function PropertiesPage() {
         </div>
 
         {(property.buildingName || property.yearBuilt) && (
-          <div className="flex items-center gap-4 mb-3 text-sm text-gray-600">
+          <div className="flex items-center gap-4 mb-3 text-sm text-muted-foreground">
             {property.buildingName && (
               <div className="flex items-center gap-1">
                 <Building className="h-4 w-4" />
@@ -350,7 +383,7 @@ export default function PropertiesPage() {
 
         <div className="flex items-center justify-between pt-3 border-t">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center overflow-hidden">
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
               {property.agentPhoto ? (
                 <Image
                   src={property.agentPhoto || "/placeholder.svg"}
@@ -360,7 +393,7 @@ export default function PropertiesPage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-xs font-semibold text-blue-600">
+                <span className="text-xs font-semibold text-primary">
                   {property.agentName
                     ? property.agentName
                         .split(" ")
@@ -371,21 +404,27 @@ export default function PropertiesPage() {
               )}
             </div>
             <div>
-              <div className="text-sm font-medium text-gray-900">{property.agentName || "Agent"}</div>
-              <div className="text-xs text-gray-500">
+              <div className="text-sm font-medium text-foreground">{property.agentName || "Agent"}</div>
+              <div className="text-xs text-muted-foreground">
                 Updated: {property.updatedAt?.toDate?.()?.toLocaleDateString() || "Recently"}
               </div>
             </div>
           </div>
           <div className="flex gap-1">
-            <Button size="sm" variant="outline" className="h-8 px-2 bg-transparent">
-              <Phone className="h-3 w-3 mr-1" />
-              Call
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2 bg-transparent border-primary text-primary hover:bg-primary hover:text-white transition-colors"
+              onClick={() => handleMessage(property)}
+            >
+              <MessageSquare className="h-3 w-3 mr-1" />Message
             </Button>
-            <Button size="sm" className="h-8 px-2">
-              <Mail className="h-3 w-3 mr-1" />
-              Contact
-            </Button>
+            <Link href={`/properties/${property.id}`}>
+              <Button size="sm" className="h-8 px-2 bg-primary text-white hover:bg-primary/90">
+                <Shield className="h-3 w-3 mr-1" />
+                Escrow
+              </Button>
+            </Link>
           </div>
         </div>
       </CardContent>
@@ -403,14 +442,16 @@ export default function PropertiesPage() {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute top-3 left-3">
-          <Badge className="bg-green-600 hover:bg-green-700">{(land.availability || "Available").toUpperCase()}</Badge>
+          <Badge className={`border-0 text-[11px] font-semibold ${getListingBadge(land.availability).className}`}>
+            {getListingBadge(land.availability).label}
+          </Badge>
         </div>
         <div className="absolute top-3 right-3 flex gap-2">
           <Button
             size="icon"
             variant="secondary"
             className={`h-8 w-8 bg-white/90 hover:bg-white transition-colors ${
-              isFavorite(land.id) ? "text-red-500" : "text-gray-600"
+              isFavorite(land.id) ? "text-red-500" : "text-muted-foreground"
             }`}
             onClick={() => handleFavoriteToggle(land, "land")}
           >
@@ -429,24 +470,24 @@ export default function PropertiesPage() {
 
       <CardContent className="p-4">
         <div className="flex justify-between items-start mb-2">
-          <h3 className="font-bold text-lg text-gray-900 group-hover:text-green-600 transition-colors">
+          <h3 className="font-bold text-lg text-foreground group-hover:text-primary transition-colors">
             <Link href={`/lands/${land.id}`}>{land.name || "Untitled Land"}</Link>
           </h3>
           <div className="text-right">
-            <div className="text-xl font-bold text-green-600">
+            <div className="text-xl font-bold text-primary">
               {currencyLoading ? "Loading..." : convertAndFormat(Number(land.price || 0))}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center text-gray-600 mb-3">
+        <div className="flex items-center text-muted-foreground mb-3">
           <MapPin className="h-4 w-4 mr-1" />
           <span className="text-sm">
             {land.address || "Address not specified"}, {land.city || "City not specified"}
           </span>
         </div>
 
-        <div className="flex items-center gap-4 mb-3 text-sm text-gray-600">
+        <div className="flex items-center gap-4 mb-3 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Ruler className="h-4 w-4" />
             <span>{land.size || "Size not specified"} acres</span>
@@ -457,7 +498,7 @@ export default function PropertiesPage() {
           </div>
           {land.zoning && (
             <div>
-              <span className="text-xs bg-gray-100 px-2 py-1 rounded">{land.zoning}</span>
+              <span className="text-xs bg-muted px-2 py-1 rounded">{land.zoning}</span>
             </div>
           )}
         </div>
@@ -477,7 +518,7 @@ export default function PropertiesPage() {
 
         <div className="flex items-center justify-between pt-3 border-t">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center overflow-hidden">
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
               {land.agentPhoto ? (
                 <Image
                   src={land.agentPhoto || "/placeholder.svg"}
@@ -487,7 +528,7 @@ export default function PropertiesPage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-xs font-semibold text-green-600">
+                <span className="text-xs font-semibold text-primary">
                   {land.agentName
                     ? land.agentName
                         .split(" ")
@@ -498,21 +539,25 @@ export default function PropertiesPage() {
               )}
             </div>
             <div>
-              <div className="text-sm font-medium text-gray-900">{land.agentName || "Agent"}</div>
-              <div className="text-xs text-gray-500">
+              <div className="text-sm font-medium text-foreground">{land.agentName || "Agent"}</div>
+              <div className="text-xs text-muted-foreground">
                 Updated: {land.updatedAt?.toDate?.()?.toLocaleDateString() || "Recently"}
               </div>
             </div>
           </div>
           <div className="flex gap-1">
-            <Button size="sm" variant="outline" className="h-8 px-2 bg-transparent">
-              <Phone className="h-3 w-3 mr-1" />
-              Call
-            </Button>
-            <Button size="sm" className="h-8 px-2">
-              <Mail className="h-3 w-3 mr-1" />
-              Contact
-            </Button>
+            <Link href={`/lands/${land.id}`}>
+              <Button size="sm" variant="outline" className="h-8 px-2 bg-transparent border-primary text-primary hover:bg-primary hover:text-white transition-colors">
+                <MessageSquare className="h-3 w-3 mr-1" />
+                Enquire
+              </Button>
+            </Link>
+            <Link href={`/lands/${land.id}`}>
+              <Button size="sm" className="h-8 px-2 bg-primary text-white hover:bg-primary/90">
+                <Shield className="h-3 w-3 mr-1" />
+                Escrow
+              </Button>
+            </Link>
           </div>
         </div>
       </CardContent>
@@ -521,10 +566,10 @@ export default function PropertiesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <LoadingSpinner size={48} />
-          <p className="mt-4 text-gray-600">Loading properties...</p>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <LoadingSpinner size={44} />
+          <p className="text-sm text-muted-foreground">Loading properties…</p>
         </div>
       </div>
     )
@@ -532,85 +577,86 @@ export default function PropertiesPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-600 mb-4">{error}</p>
-          <Button onClick={() => window.location.reload()}>Try Again</Button>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-destructive text-sm">{error}</p>
+          <Button onClick={() => window.location.reload()} variant="outline">Try Again</Button>
         </div>
       </div>
     )
   }
 
+  const allVisible = activeTab === "land"
+    ? lands
+    : activeTab === "sale"
+      ? filteredProperties.filter((p) => p.listingType === "For Sale")
+      : activeTab === "rent"
+        ? filteredProperties.filter((p) => p.listingType === "For Rent")
+        : null // "all" handled separately
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 gap-4">
+    <div className="min-h-screen bg-white dark:bg-[hsl(213,45%,7%)]">
+
+      {/* ── Page Hero ─────────────────────────────────────────────── */}
+      <div className="bg-primary dark:bg-[hsl(213,55%,7%)] py-10 sm:py-14">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Properties</h1>
-              <p className="text-gray-600 mt-1 text-sm sm:text-base">
-                {filteredProperties.length + lands.length} properties available
+              <p className="text-[hsl(43,65%,60%)] text-xs font-semibold uppercase tracking-[0.15em] mb-2">
+                Real Estate
+              </p>
+              <h1
+                className="text-3xl sm:text-4xl font-bold text-white"
+                style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+              >
+                Browse Properties
+              </h1>
+              <p className="text-white/60 text-sm mt-1">
+                {filteredProperties.length + lands.length} listing{filteredProperties.length + lands.length !== 1 ? "s" : ""} available
               </p>
             </div>
-            <Link href="/properties/create/">
-              <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">List Your Property</Button>
+            <Link href="/properties/create">
+              <Button className="bg-[hsl(43,65%,47%)] hover:bg-[hsl(43,65%,42%)] text-white font-semibold w-full sm:w-auto">
+                + List Your Property
+              </Button>
             </Link>
           </div>
 
-          {/* Search and Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-            <div className="sm:col-span-2 lg:col-span-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder="Search by location, property name..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-10 sm:h-11"
-                />
-              </div>
+          {/* ── Search + Filters ── */}
+          <div className="mt-6 bg-white dark:bg-[hsl(213,50%,12%)] rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row gap-3 w-full">
+            {/* min-w-0 lets the input shrink so the filters never overflow */}
+            <div className="relative flex-1 min-w-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Search by location, name…"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl bg-muted dark:bg-[hsl(213,40%,15%)] text-foreground placeholder:text-muted-foreground border-0 outline-none focus:ring-2 focus:ring-primary/30"
+              />
             </div>
-            <div>
-              <Select value={propertyType} onValueChange={setPropertyType}>
-                <SelectTrigger className="h-10 sm:h-11">
-                  <SelectValue placeholder="Property Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="Apartment">Apartment</SelectItem>
-                  <SelectItem value="House">House</SelectItem>
-                  <SelectItem value="Condo">Condo</SelectItem>
-                  <SelectItem value="Villa">Villa</SelectItem>
-                  <SelectItem value="Townhouse">Townhouse</SelectItem>
-                  <SelectItem value="Studio">Studio</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
+            <div className="flex gap-2 w-full lg:w-auto flex-shrink-0">
               <Select value={priceRange} onValueChange={setPriceRange}>
-                <SelectTrigger className="h-10 sm:h-11">
+                <SelectTrigger className="h-10 text-sm rounded-xl flex-1 lg:flex-none lg:w-[150px]">
                   <SelectValue placeholder="Price Range" />
                 </SelectTrigger>
                 <SelectContent>
-                <SelectItem value="all">All Prices</SelectItem>
-                    <SelectItem value="0-1000000">Under KSh1M</SelectItem>
-                    <SelectItem value="1000000-5000000">KSh1M - KSh5M</SelectItem>
-                    <SelectItem value="5000000-10000000">KSh5M - KSh10M</SelectItem>
-                    <SelectItem value="10000000+">Above KSh10M</SelectItem>
+                  <SelectItem value="all">Any Price</SelectItem>
+                  <SelectItem value="0-1000000">Under KSh 1M</SelectItem>
+                  <SelectItem value="1000000-5000000">KSh 1M – 5M</SelectItem>
+                  <SelectItem value="5000000-10000000">KSh 5M – 10M</SelectItem>
+                  <SelectItem value="10000000+">Above KSh 10M</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div>
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="h-10 sm:h-11">
-                  <SelectValue placeholder="Sort By" />
+                <SelectTrigger className="h-10 text-sm rounded-xl flex-1 lg:flex-none lg:w-[150px]">
+                  <SelectValue placeholder="Sort" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="newest">Newest First</SelectItem>
-                  <SelectItem value="price-low">Price: Low to High</SelectItem>
-                  <SelectItem value="price-high">Price: High to Low</SelectItem>
-                  <SelectItem value="area">Area: Largest First</SelectItem>
+                  <SelectItem value="newest">Newest</SelectItem>
+                  <SelectItem value="price-low">Price: Low–High</SelectItem>
+                  <SelectItem value="price-high">Price: High–Low</SelectItem>
+                  <SelectItem value="area">Largest Area</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -618,94 +664,81 @@ export default function PropertiesPage() {
         </div>
       </div>
 
-      {/* Content */}
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 mb-6 sm:mb-8 h-auto">
-            <TabsTrigger value="all" className="text-sm sm:text-base py-2 sm:py-3">
-              All Properties
-            </TabsTrigger>
-            <TabsTrigger value="sale" className="text-sm sm:text-base py-2 sm:py-3">
-              For Sale
-            </TabsTrigger>
-            <TabsTrigger value="rent" className="text-sm sm:text-base py-2 sm:py-3">
-              For Rent
-            </TabsTrigger>
-            <TabsTrigger value="land" className="text-sm sm:text-base py-2 sm:py-3">
-              Raw Land
-            </TabsTrigger>
-          </TabsList>
+      {/* ── Tab pills ─────────────────────────────────────────────── */}
+      <div className="sticky top-16 z-30 bg-white dark:bg-[hsl(213,50%,11%)] border-b border-border">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex gap-1 overflow-x-auto py-2 scrollbar-hide">
+            {[
+              { value: "all", label: "All" },
+              { value: "sale", label: "For Sale" },
+              { value: "rent", label: "For Rent" },
+              { value: "land", label: "Land & Plots" },
+            ].map((tab) => (
+              <button
+                key={tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${
+                  activeTab === tab.value
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-          <TabsContent value="all" className="space-y-8">
-            {/* Properties Section */}
+      {/* ── Grid ──────────────────────────────────────────────────── */}
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        {activeTab === "all" ? (
+          <div className="space-y-10">
             {filteredProperties.length > 0 && (
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6">Residential Properties</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                  {filteredProperties.map((property) => (
-                    <PropertyCard key={property.id} property={property} />
-                  ))}
+                <h2 className="text-lg font-bold text-foreground mb-5 flex items-center gap-2">
+                  <span className="h-4 w-1 bg-[hsl(43,65%,47%)] rounded-full inline-block" />
+                  Properties ({filteredProperties.length})
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {filteredProperties.map((p) => <PropertyCard key={p.id} property={p} />)}
                 </div>
               </div>
             )}
-
-            {/* Land Section */}
             {lands.length > 0 && (
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6">Land & Lots</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                  {lands.map((land) => (
-                    <LandCard key={land.id} land={land} />
-                  ))}
+                <h2 className="text-lg font-bold text-foreground mb-5 flex items-center gap-2">
+                  <span className="h-4 w-1 bg-green-500 rounded-full inline-block" />
+                  Land & Plots ({lands.length})
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {lands.map((l) => <LandCard key={l.id} land={l} />)}
                 </div>
               </div>
             )}
-          </TabsContent>
+          </div>
+        ) : activeTab === "land" ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            {lands.map((l) => <LandCard key={l.id} land={l} />)}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            {(allVisible as Property[]).map((p) => <PropertyCard key={p.id} property={p} />)}
+          </div>
+        )}
 
-          <TabsContent value="sale">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {filteredProperties
-                .filter((p) => p.listingType === "For Sale")
-                .map((property) => (
-                  <PropertyCard key={property.id} property={property} />
-                ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="rent">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {filteredProperties
-                .filter((p) => p.listingType === "For Rent")
-                .map((property) => (
-                  <PropertyCard key={property.id} property={property} />
-                ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="land">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {lands.map((land) => (
-                <LandCard key={land.id} land={land} />
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
-
-        {/* Empty State */}
+        {/* Empty state */}
         {filteredProperties.length === 0 && lands.length === 0 && (
-          <div className="text-center py-12">
-            <div className="text-gray-400 mb-4">
-              <Search className="h-16 w-16 mx-auto" />
+          <div className="text-center py-20">
+            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+              <Search className="h-7 w-7 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">No properties found</h3>
-            <p className="text-gray-600 mb-6">Try adjusting your search criteria or browse all properties</p>
+            <h3 className="text-lg font-semibold text-foreground mb-1">No listings match your search</h3>
+            <p className="text-sm text-muted-foreground mb-6">Try clearing your filters to see all properties.</p>
             <Button
-              onClick={() => {
-                setSearchTerm("")
-                setPropertyType("all")
-                setPriceRange("all")
-                setActiveTab("all")
-              }}
+              variant="outline"
+              onClick={() => { setSearchTerm(""); setPropertyType("all"); setPriceRange("all"); setActiveTab("all") }}
             >
               Clear Filters
             </Button>
@@ -717,31 +750,15 @@ export default function PropertiesPage() {
       <ShareModal
         isOpen={shareModal.isOpen}
         onClose={() => setShareModal({ isOpen: false })}
-        propertyTitle={
-          shareModal.property
-            ? "title" in shareModal.property
-              ? shareModal.property.title
-              : shareModal.property.name
-            : ""
-        }
-        propertyUrl={
-          shareModal.property
-            ? `/${shareModal.type === "property" ? "properties" : "lands"}/${shareModal.property.id}`
-            : ""
-        }
+        propertyTitle={shareModal.property ? ("title" in shareModal.property ? shareModal.property.title : shareModal.property.name) : ""}
+        propertyUrl={shareModal.property ? `/${shareModal.type === "property" ? "properties" : "lands"}/${shareModal.property.id}` : ""}
         propertyImage={shareModal.property?.images?.[0]}
-        propertyPrice={
-          shareModal.property
-            ? currencyLoading
-              ? "Loading..."
-              : convertAndFormat(
-                  typeof shareModal.property.price === "string"
-                    ? Number(shareModal.property.price)
-                    : shareModal.property.price,
-                )
-            : ""
-        }
+        propertyPrice={shareModal.property ? (currencyLoading ? "Loading…" : convertAndFormat(typeof shareModal.property.price === "string" ? Number(shareModal.property.price) : shareModal.property.price)) : ""}
       />
+
+      {/* In-app messaging drawer */}
+      <MessageDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} target={messageTarget} />
     </div>
   )
 }
+

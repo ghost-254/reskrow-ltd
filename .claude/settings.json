@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --require ./scripts/patch-slow-buffer.cjs -e ' *)",
+      "Bash(export GOOGLE_APPLICATION_CREDENTIALS=\"C:/Users/Dell/AppData/Local/Temp/reskrow-sa.json\")",
+      "Bash(npx --yes firebase-tools deploy --only firestore:rules,storage --project reskrow-realestate --non-interactive)",
+      "Bash(GOOGLE_APPLICATION_CREDENTIALS=\"C:\\\\\\\\Users\\\\\\\\Dell\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\reskrow-sa.json\" GCE_METADATA_HOST=\"0.0.0.0\" CLOUDSDK_CORE_DISABLE_PROMPTS=1 npx --yes firebase-tools deploy --only firestore:rules --project reskrow-realestate --non-interactive)",
+      "Bash(node scripts/deploy-rules.cjs)",
+      "Bash(rm -f \"C:/Users/Dell/AppData/Local/Temp/reskrow-sa.json\" && echo \"temp credentials removed\")",
+      "Bash(npx tsc *)",
+      "Bash(npx next *)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:3000/)",
+      "Bash(wait)",
+      "Bash(grep -n \"ShareModal\\\\|</div>\\\\s*$\\\\|agentPhone\" app/properties/page.tsx)",
+      "Bash(node scripts/check-listings.cjs)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\Dell\\AppData\\Local\\Temp"
+    ]
+  }
+}

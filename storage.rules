@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        (request.auth.token.role == 'superAdmin' ||
+         request.auth.token.role == 'admin');
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function isUnder10MB() {
+      return request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    // ── Property images: /properties/{userId}/{fileName} ──────────────────
+    match /properties/{userId}/{fileName} {
+      // Anyone can read property images (they're shown publicly on listings)
+      allow read: if true;
+
+      // Only the authenticated owner can upload, max 10 MB, images only
+      allow create, update: if isOwner(userId) && isImage() && isUnder10MB();
+
+      // Owner or admin can delete
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ── Land images: /lands/{userId}/{fileName} ───────────────────────────
+    match /lands/{userId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isOwner(userId) && isImage() && isUnder10MB();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ── User avatars: /avatars/{userId}/{fileName} ────────────────────────
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isOwner(userId) && isImage() && request.resource.size <= 2 * 1024 * 1024;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ── Deny everything else ──────────────────────────────────────────────
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

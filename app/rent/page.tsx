@@ -32,6 +32,7 @@ import { LoadingSpinner } from "@/components/LoadingSpinner"
 import { useCurrency } from "@/hooks/useCurrency"
 import { useFavorites } from "@/hooks/useFavorites"
 import { ShareModal } from "@/components/ShareModal"
+import { getListingBadge } from "@/lib/listing"
 
 interface Property {
   id: string
@@ -233,18 +234,17 @@ export default function RentPage() {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute top-3 left-3 flex gap-2">
-          <Badge className="bg-blue-600 hover:bg-blue-700 text-white">
-            <Key className="h-3 w-3 mr-1" />
-            {property.listingType === "For Rent" ? "FOR RENT" : "FOR LEASE"}
+          <Badge className="bg-[hsl(43,65%,47%)] text-white border-0 text-[11px] font-semibold">
+            {property.listingType === "For Lease" ? "For Lease" : "For Rent"}
           </Badge>
-          {property.featured && <Badge className="bg-orange-600 hover:bg-orange-700">FEATURED</Badge>}
+          {property.featured && <Badge className="bg-accent text-white border-0 text-[11px] font-semibold">Featured</Badge>}
         </div>
         <div className="absolute top-3 right-3 flex gap-2">
           <Button
             size="icon"
             variant="secondary"
             className={`h-8 w-8 bg-white/90 hover:bg-white transition-colors ${
-              isFavorite(property.id) ? "text-red-500" : "text-gray-600"
+              isFavorite(property.id) ? "text-red-500" : "text-muted-foreground"
             }`}
             onClick={() => handleFavoriteToggle(property, "property")}
           >
@@ -267,7 +267,7 @@ export default function RentPage() {
             <Link href={`/properties/${property.id}`}>{property.title || "Untitled Property"}</Link>
           </h3>
           <div className="text-right">
-            <div className="text-xl font-bold text-blue-600">
+            <div className="text-xl font-bold text-primary">
               {currencyLoading ? "Loading..." : convertAndFormat(property.price || 0)}
               <span className="text-sm text-muted-foreground">/mo</span>
             </div>
@@ -392,9 +392,8 @@ export default function RentPage() {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute top-3 left-3">
-          <Badge className="bg-blue-600 hover:bg-blue-700 text-white">
-            <Key className="h-3 w-3 mr-1" />
-            FOR LEASE
+          <Badge className={`border-0 text-[11px] font-semibold ${getListingBadge(land.availability).className}`}>
+            {getListingBadge(land.availability).label}
           </Badge>
         </div>
         <div className="absolute top-3 right-3 flex gap-2">
@@ -402,7 +401,7 @@ export default function RentPage() {
             size="icon"
             variant="secondary"
             className={`h-8 w-8 bg-white/90 hover:bg-white transition-colors ${
-              isFavorite(land.id) ? "text-red-500" : "text-gray-600"
+              isFavorite(land.id) ? "text-red-500" : "text-muted-foreground"
             }`}
             onClick={() => handleFavoriteToggle(land, "land")}
           >
@@ -425,7 +424,7 @@ export default function RentPage() {
             <Link href={`/lands/${land.id}`}>{land.name || "Untitled Land"}</Link>
           </h3>
           <div className="text-right">
-            <div className="text-xl font-bold text-blue-600">
+            <div className="text-xl font-bold text-primary">
               {currencyLoading ? "Loading..." : convertAndFormat(Number(land.price || 0))}
               <span className="text-sm text-muted-foreground">/mo</span>
             </div>

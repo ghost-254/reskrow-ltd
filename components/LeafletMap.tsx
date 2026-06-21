@@ -74,6 +74,27 @@ const LeafletMap: React.FC<LeafletMapProps> = ({
     return null
   }
 
+  // ── Display mode (no search): fill the parent's height completely ──
+  // Used on detail pages where the wrapper sets the height (hero, mobile section).
+  if (!showSearch) {
+    return (
+      <div className="w-full h-full">
+        <MapContainer center={mapCenter} zoom={mapZoom} style={{ height: "100%", width: "100%" }} ref={mapRef}>
+          <TileLayer
+            attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          {markerPosition && (
+            <Marker position={markerPosition}>
+              <Popup>{searchText || "Location"}</Popup>
+            </Marker>
+          )}
+          <MapClickHandler />
+        </MapContainer>
+      </div>
+    )
+  }
+
   return (
     <div className="w-full">
       {showSearch ? (

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -92,17 +92,17 @@ export default function AdvertisePage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
-      <section className="py-20 bg-primary/5">
+    <div className="min-h-screen bg-white dark:bg-[hsl(213,45%,7%)]">
+      <section className="bg-primary dark:bg-[hsl(213,55%,7%)] py-16">
         <div className="container mx-auto px-4">
-          <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center text-primary">Advertise with Reskrow</h1>
-          <p className="text-xl text-center text-muted-foreground max-w-2xl mx-auto">
+          <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center text-white">Advertise with Reskrow</h1>
+          <p className="text-white/65 text-center max-w-xl mx-auto text-base">
           Lease our online space to reach a targeted audience of real estate professionals and enthusiasts. Boost your brand visibility and drive quality leads to your business. We will also publish your craft in all our trusted online vehicles.
           </p>
         </div>
       </section>
       
-      <section className="py-20 bg-background">
+      <section className="py-20 bg-white dark:bg-[hsl(213,50%,11%)]">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-semibold mb-12 text-center">Our Advertising Options</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -123,15 +123,15 @@ export default function AdvertisePage() {
         </div>
       </section>
 
-      <section className="py-20 bg-secondary/5">
+      <section className="py-20 bg-[hsl(213,30%,97%)] dark:bg-[hsl(213,40%,10%)]">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-semibold mb-12 text-center">Why Advertise with Us?</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {benefits.map((benefit, index) => (
               <Card key={index} className="hover:shadow-lg transition-shadow duration-300">
                 <CardHeader>
-                  <div className="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center mb-4">
-                    <benefit.icon className="w-6 h-6 text-secondary" />
+                  <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                    <benefit.icon className="w-6 h-6 text-primary" />
                   </div>
                   <CardTitle>{benefit.title}</CardTitle>
                 </CardHeader>
@@ -144,7 +144,7 @@ export default function AdvertisePage() {
         </div>
       </section>
 
-      <section className="py-20 bg-background">
+      <section className="py-20 bg-white dark:bg-[hsl(213,50%,11%)]">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-semibold mb-12 text-center">How It Works</h2>
           <Card className="max-w-3xl mx-auto">
@@ -162,7 +162,7 @@ export default function AdvertisePage() {
         </div>
       </section>
 
-      <section className="py-20 bg-primary/5">
+      <section className="bg-primary dark:bg-[hsl(213,55%,7%)] py-16">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-semibold mb-12 text-center">Request a Quote</h2>
           <Card className="max-w-4xl mx-auto">
@@ -258,4 +258,6 @@ export default function AdvertisePage() {
     </div>
   )
 }
+
+
 

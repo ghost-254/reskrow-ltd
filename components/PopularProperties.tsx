@@ -1,180 +1,188 @@
-import { PropertySlider } from './PropertySlider'
+"use client";
 
-const residentials = [
-  {
-    id: '1',
-    image: '/resd1.jpg',
-    price: 20000,
-    title: 'Modern Marvel Estate',
-    description: 'A contemporary haven offering breathtaking architectural design and luxury amenities in Paradise Valley.',
-  },
-  {
-    id: '2',
-    image: '/resd2.jpg',
-    price: 12000,
-    title: 'Cedar Ridge Manor',
-    description: 'Charming countryside residence surrounded by lush greenery and peaceful landscapes.',
-  },
-  {
-    id: '3',
-    image: '/resd3.jpg',
-    price: 70000,
-    title: 'Summerhill Estate',
-    description: 'Elegant hillside property featuring stunning views and plenty of space for your dream home.',
-  },
-  {
-    id: '4',
-    image: '/resd4.jpg',
-    price: 80000,
-    title: 'Riverstone Manor',
-    description: 'Luxurious riverside retreat with expansive grounds and picturesque water views.',
-  },
-  {
-    id: '5',
-    image: '/resd5.webp',
-    price: 82000,
-    title: 'Kingstown Palace',
-    description: 'Grand estate with regal charm, offering panoramic city views and sophisticated living spaces.',
-  },
-]
+import { useEffect, useState } from "react";
+import { collection, query, where, orderBy, limit, getDocs, Query } from "firebase/firestore";
+import { db } from "@/utils/firebase/config";
+import { PropertySlider } from "./PropertySlider";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
-const commercials = [
-  {
-    id: '1',
-    image: '/comm1.webp',
-    price: 1015000,
-    title: 'Downtown Office Tower',
-    description: 'Luxurious office suites with panoramic city views in the bustling downtown area.',
-  },
-
-  {
-    id: '2',
-    image: '/comm2.webp',
-    price: 3150090,
-    title: 'H-Town Tower',
-    description: 'Modern commercial space designed for corporate excellence, located in a prime urban hub.',
-  },
-
-  {
-    id: '3',
-    image: '/comm4.jpg',
-    price: 5785000,
-    title: 'South Avenue Office Tower',
-    description: 'Elegant business space with high-tech facilities and easy access to major transport links.',
-  },
-
-  {
-    id: '4',
-    image: '/comm5.jpg',
-    price: 3190500,
-    title: 'Killtown Tower',
-    description: 'Sophisticated office spaces tailored for professionals, located in a thriving commercial zone.',
-  },
-
-  {
-    id: '5',
-    image: '/comm6.jpeg',
-    price: 5410090,
-    title: 'North Avenue Office Tower',
-    description: 'State-of-the-art commercial property offering premium amenities in a prestigious location.',
-  },
-]
-
-const industrials = [
-  {
-    id: '1',
-    image: '/indus1.jpeg',
-    price: 3031005,
-    title: 'High-Capacity Logistics Hub',
-    description: 'Expansive warehouse with modern amenities and proximity to major transportation routes.',
-  },
-
-  {
-    id: '2',
-    image: '/indus2.jpg',
-    price: 3486000,
-    title: 'Advanced Manufacturing Facility',
-    description: 'A versatile industrial space designed for manufacturing and production with cutting-edge infrastructure.',
-  },
-
-  {
-    id: '3',
-    image: '/indus3.webp',
-    price: 30926400,
-    title: 'Strategic Distribution Center',
-    description: 'Perfectly located distribution center with seamless access to key trade routes.',
-  },
-
-  {
-    id: '4',
-    image: '/indus4.webp',
-    price: 1453000,
-    title: 'Versatile Storage Complex',
-    description: 'Multi-functional storage facility with customizable space for a variety of industrial needs.',
-  },
-
-  {
-    id: '5',
-    image: '/indus5.jpeg',
-    price: 31369000,
-    title: 'Premium Industrial Plot',
-    description: 'Spacious industrial land with pre-installed utilities, ready for custom development.',
-  },
-]
-
-
-const lands = [
-  {
-    id: '1',
-    image: '/raw1.jpg',
-    price: 109500,
-    title: 'Scenic Countryside Acreage',
-    description: 'A perfect location for a serene retreat, nestled amidst rolling hills and lush greenery.',
-  },
-
-  {
-    id: '2',
-    image: '/raw2.jpg',
-    price: 116500,
-    title: 'Commercial Corner Plot',
-    description: 'High-visibility corner lot ideal for retail or business development in a bustling area.',
-  },
-
-  {
-    id: '3',
-    image: '/raw3.jpg',
-    price: 150810,
-    title: 'Waterfront Paradise',
-    description: 'Breathtaking land with direct access to a tranquil lake, ideal for luxury residential development.',
-  },
-
-  {
-    id: '4',
-    image: '/raw4.jpeg',
-    price: 351500,
-    title: 'Urban Development Gem',
-    description: 'Prime land in a thriving urban hub, perfect for mixed-use or high-rise projects.',
-  },
-
-  {
-    id: '5',
-    image: '/raw5.jpg',
-    price: 1145090,
-    title: 'Sprawling Agricultural Land',
-    description: 'Expansive farmland offering fertile soil and abundant space for agricultural ventures.',
-  },
-]
-
-export function PopularProperties() {
-  return (
-    <section className="container mx-auto px-4 py-16">
-      <div className="space-y-16">
-        <PropertySlider title="Popular Residencies" properties={residentials} />
-        <PropertySlider title="Popular Commercial Properties" properties={commercials} />
-        <PropertySlider title="Popular Industrial Properties" properties={industrials} />
-        <PropertySlider title="Popular Land Properties" properties={lands} />
-      </div>
-    </section>
-  )
+interface Property {
+  id: string;
+  image: string;
+  price: number;
+  title: string;
+  description: string;
+  link: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  area?: number;
+  location?: string;
+  agentName?: string;
+  listingType?: string;
 }
 
+/** Try a query; if it fails (e.g. missing composite index), fall back to no orderBy */
+async function safeFetch(primaryQ: Query, fallbackQ: Query) {
+  try {
+    const snap = await getDocs(primaryQ);
+    return snap.docs;
+  } catch {
+    const snap = await getDocs(fallbackQ);
+    return snap.docs;
+  }
+}
+
+function mapDoc(doc: any): Property {
+  const d = doc.data();
+  return {
+    id: doc.id,
+    title: d.title || d.name || "Untitled Property",
+    description: d.description || "",
+    price: Number(d.price) || 0,
+    image: Array.isArray(d.images) && d.images.length > 0 ? d.images[0] : "/placeholder.jpg",
+    link: `/properties/${doc.id}`,
+    bedrooms: d.bedrooms,
+    bathrooms: d.bathrooms,
+    area: d.area,
+    location: [d.city, d.country].filter(Boolean).join(", "),
+    agentName: d.agentName,
+    listingType: d.listingType,
+  };
+}
+
+/** Fetch properties by type — tries both lowercase and title-case variants */
+async function fetchByType(type: string): Promise<Property[]> {
+  // Try lowercase first, then capitalized (e.g. "residential" or "Residential")
+  const variants = [type, type.charAt(0).toUpperCase() + type.slice(1)];
+
+  for (const variant of variants) {
+    try {
+      // Primary: with orderBy (needs composite index)
+      const withOrder = query(
+        collection(db, "properties"),
+        where("propertyType", "==", variant),
+        orderBy("createdAt", "desc"),
+        limit(8)
+      );
+      // Fallback: without orderBy (no index needed)
+      const noOrder = query(
+        collection(db, "properties"),
+        where("propertyType", "==", variant),
+        limit(8)
+      );
+
+      const docs = await safeFetch(withOrder, noOrder);
+      if (docs.length > 0) return docs.map(mapDoc);
+    } catch {
+      // try next variant
+    }
+  }
+  return [];
+}
+
+async function fetchLands(): Promise<Property[]> {
+  try {
+    const withOrder = query(
+      collection(db, "lands"),
+      orderBy("createdAt", "desc"),
+      limit(8)
+    );
+    const noOrder = query(collection(db, "lands"), limit(8));
+    const docs = await safeFetch(withOrder, noOrder);
+    return docs.map((doc: any) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        title: d.name || d.title || "Untitled Land",
+        description: d.description || "",
+        price: Number(d.price) || 0,
+        image: Array.isArray(d.images) && d.images.length > 0 ? d.images[0] : "/placeholder.jpg",
+        link: `/lands/${doc.id}`,
+        location: [d.city, d.country].filter(Boolean).join(", "),
+        agentName: d.agentName,
+        listingType: d.availability || "For Sale",
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+interface SectionState {
+  data: Property[];
+  loading: boolean;
+  error: boolean;
+}
+
+const emptyState: SectionState = { data: [], loading: true, error: false };
+
+export function PopularProperties() {
+  const [residential, setResidential] = useState<SectionState>(emptyState);
+  const [commercial, setCommercial] = useState<SectionState>(emptyState);
+  const [industrial, setIndustrial] = useState<SectionState>(emptyState);
+  const [lands, setLands] = useState<SectionState>(emptyState);
+
+  useEffect(() => {
+    fetchByType("residential")
+      .then((data) => setResidential({ data, loading: false, error: false }))
+      .catch(() => setResidential({ data: [], loading: false, error: true }));
+
+    fetchByType("commercial")
+      .then((data) => setCommercial({ data, loading: false, error: false }))
+      .catch(() => setCommercial({ data: [], loading: false, error: true }));
+
+    fetchByType("industrial")
+      .then((data) => setIndustrial({ data, loading: false, error: false }))
+      .catch(() => setIndustrial({ data: [], loading: false, error: true }));
+
+    fetchLands()
+      .then((data) => setLands({ data, loading: false, error: false }))
+      .catch(() => setLands({ data: [], loading: false, error: true }));
+  }, []);
+
+  const sections = [
+    { key: "residential", title: "Residential Properties", state: residential, href: "/properties?type=residential" },
+    { key: "commercial", title: "Commercial Properties", state: commercial, href: "/properties?type=commercial" },
+    { key: "industrial", title: "Industrial Properties", state: industrial, href: "/properties?type=industrial" },
+    { key: "lands", title: "Land & Plots", state: lands, href: "/properties?type=land" },
+  ];
+
+  return (
+    <section className="py-16 bg-[hsl(213,20%,97%)] dark:bg-[hsl(213,40%,10%)]">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12 accent-bar-center">
+          <p className="text-[hsl(43,65%,47%)] font-semibold text-xs uppercase tracking-[0.15em] mb-3">
+            Browse Our Listings
+          </p>
+          <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
+            Featured Properties
+          </h2>
+          <p className="text-muted-foreground mt-3 max-w-lg mx-auto text-sm leading-relaxed">
+            Explore our curated selection of verified properties across Kenya — from Nairobi apartments to Rift Valley estates.
+          </p>
+        </div>
+
+        <div className="space-y-16">
+          {sections.map(({ key, title, state, href }) => (
+            <div key={key}>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl sm:text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                  {title}
+                </h3>
+                <Link href={href} className="flex items-center gap-1 text-sm font-medium text-primary hover:text-[hsl(43,65%,47%)] transition-colors">
+                  View all <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+              <PropertySlider
+                properties={state.data}
+                isLoading={state.loading}
+                isError={state.error}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

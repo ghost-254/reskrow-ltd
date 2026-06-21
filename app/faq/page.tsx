@@ -96,19 +96,24 @@ export default function FAQPage() {
   })).filter(category => category.questions.length > 0)
 
   return (
+    <div className="bg-white dark:bg-[hsl(213,45%,7%)]">
+      {/* Hero */}
+      <div className="bg-primary dark:bg-[hsl(213,45%,7%)] py-16 text-center border-b border-primary/20">
+        <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-2">Support</p>
+        <h1 className="text-4xl sm:text-5xl font-bold text-white mb-3" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>Frequently Asked Questions</h1>
+        <p className="text-white/70 max-w-md mx-auto">Find answers about our services, listings, and escrow process.</p>
+      </div>
     <div className="container mx-auto px-4 py-12 max-w-4xl">
-      <h1 className="text-4xl font-bold text-center mb-8">Frequently Asked Questions</h1>
-      <p className="text-center text-muted-foreground mb-8">
-        Find answers to common questions about Reskrow Real Estate services, buying and selling properties, and our escrow process.
-      </p>
-
       <div className="mb-8">
+        <p className="text-center text-muted-foreground mb-4">
+          Can't find what you're looking for? <a href="/contact" className="text-primary font-medium hover:underline">Contact us</a>.
+        </p>
         <Input
           type="search"
           placeholder="Search FAQs..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-md mx-auto"
+          className="max-w-md mx-auto block"
         />
       </div>
 
@@ -162,6 +167,7 @@ export default function FAQPage() {
             </Button>
           </CardFooter>
         </Card>
+      </div>
       </div>
     </div>
   )

@@ -3,7 +3,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,8 +18,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useFirebase } from "@/app/firebase-provider"
 import dynamic from "next/dynamic"
 import type { LeafletMapProps } from "@/components/LeafletMap"
-import ProfileSetup from "@/components/ProfileSetup"
-import { useUserProfile } from "@/hooks/useUserProfile"
+import { notifyEmail } from "@/lib/email/client"
 
 const landTypes = [
   "Agricultural",
@@ -47,6 +46,9 @@ export default function LandForm() {
     price: "",
     size: "",
     availability: "",
+    agentName: "",
+    agentPhone: "",
+    agentEmail: "",
     location: {
       lat: 0,
       lng: 0,
@@ -60,7 +62,18 @@ export default function LandForm() {
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [markerPosition, setMarkerPosition] = useState<[number, number] | null>(null)
-  const { profile, loading: profileLoading } = useUserProfile()
+
+  // Prefill agent contact from the signed-in account for convenience
+  useEffect(() => {
+    if (user) {
+      setFormData((prev) => ({
+        ...prev,
+        agentName: prev.agentName || user.displayName || "",
+        agentEmail: prev.agentEmail || user.email || "",
+        agentPhone: prev.agentPhone || user.phoneNumber || "",
+      }))
+    }
+  }, [user])
 
   const handleAvailabilityChange = (availability: string) => {
     setFormData((prev) => ({
@@ -120,38 +133,42 @@ export default function LandForm() {
       availability: `For ${formData.availability}`, // Map "Sale" to "For Sale", "Lease" to "For Lease"
       images: imageUrls,
       agentId: user?.uid,
-      agentName: profile?.agentName || user?.displayName || "Agent",
-      agentPhone: profile?.agentPhone || user?.phoneNumber || "",
-      agentEmail: profile?.agentEmail || user?.email || "",
+      agentName: formData.agentName || user?.displayName || "Agent",
+      agentPhone: formData.agentPhone || user?.phoneNumber || "",
+      agentEmail: formData.agentEmail || user?.email || "",
+      status: "active",
       createdAt: new Date(),
     }
     const landCollection = collection(db, "lands")
-    await addDoc(landCollection, landData)
+    const docRef = await addDoc(landCollection, landData)
+
+    // Confirmation email to owner + admin notification (best-effort)
+    notifyEmail("listing_created", {
+      ownerName: landData.agentName,
+      ownerEmail: landData.agentEmail || user?.email,
+      title: landData.name,
+      price: landData.price,
+      type: "Land",
+      listingId: docRef.id,
+    })
   }
 
   const validateForm = () => {
     if (!formData.name) return "Land Name is required."
     if (!formData.type) return "Land Type is required."
+    if (!formData.availability) return "Listing Type is required."
     if (!formData.description) return "Description is required."
     if (!formData.address) return "Address is required."
     if (!formData.price || isNaN(Number(formData.price))) return "Price must be a valid number."
     if (!formData.size || isNaN(Number(formData.size))) return "Size must be a valid number."
-
+    if (!formData.agentName) return "Your name is required so buyers can reach you."
+    if (!formData.agentPhone) return "A phone number is required so buyers can reach you."
     if (images.length === 0) return "At least one image is required."
     return null
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (!profile) {
-      toast({
-        title: "Profile Required",
-        description: "Please complete your agent profile before listing land.",
-        variant: "destructive",
-      })
-      return
-    }
 
     const errorMessage = validateForm()
     if (errorMessage) {
@@ -171,8 +188,8 @@ export default function LandForm() {
         description: "Land uploaded successfully!",
       })
 
-      // Reset form after successful submission
-      setFormData({
+      // Reset form after successful submission (keep agent contact prefilled)
+      setFormData((prev) => ({
         availability: "",
         name: "",
         description: "",
@@ -180,11 +197,11 @@ export default function LandForm() {
         address: "",
         price: "",
         size: "",
-        location: {
-          lat: 0,
-          lng: 0,
-        },
-      })
+        agentName: prev.agentName,
+        agentPhone: prev.agentPhone,
+        agentEmail: prev.agentEmail,
+        location: { lat: 0, lng: 0 },
+      }))
       setImages([])
       setImagePreviews([])
     } catch (error) {
@@ -223,20 +240,6 @@ export default function LandForm() {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
-  }
-
-  if (!profileLoading && !profile) {
-    return (
-      <div className="min-h-screen bg-gray-50 py-12">
-        <div className="max-w-2xl mx-auto px-4">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Profile</h1>
-            <p className="text-gray-600">You need to set up your agent profile before listing land</p>
-          </div>
-          <ProfileSetup onComplete={() => window.location.reload()} />
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -315,7 +318,7 @@ export default function LandForm() {
         <div>
           <Label htmlFor="price">Price (KES) *</Label>
           <div className="relative mt-1">
-            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">KSh</span>
+            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground font-medium">KSh</span>
             <Input
               id="price"
               name="price"
@@ -327,7 +330,7 @@ export default function LandForm() {
               className="pl-12"
             />
           </div>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Enter the price in Kenya Shillings (KES).
           </p>
         </div>
@@ -347,7 +350,7 @@ export default function LandForm() {
       <div>
         <Label htmlFor="images">Land Images</Label>
         <div
-          className="mt-1 border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-primary cursor-pointer"
+          className="mt-1 border-2 border-dashed border-border rounded-lg p-6 hover:border-primary cursor-pointer transition-colors"
           onClick={() => fileInputRef.current?.click()}
         >
           <Input
@@ -360,8 +363,8 @@ export default function LandForm() {
             className="hidden"
           />
           <div className="text-center">
-            <Upload className="mx-auto h-12 w-12 text-gray-400" />
-            <p className="mt-2 text-sm text-gray-600">Click to upload or drag and drop images here</p>
+            <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
+            <p className="mt-2 text-sm text-muted-foreground">Click to upload or drag and drop images here</p>
           </div>
         </div>
       </div>
@@ -389,7 +392,51 @@ export default function LandForm() {
           ))}
         </div>
       )}
-      <Button type="submit" className="w-full" disabled={isUploading}>
+      {/* ── Agent Contact (inline — same as the property form) ── */}
+      <div className="border-t border-border pt-6">
+        <h3 className="text-lg font-semibold text-foreground mb-1">Your Contact Information</h3>
+        <p className="text-sm text-muted-foreground mb-4">This is shown to interested buyers so they can reach you.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <Label htmlFor="agentName">Full Name *</Label>
+            <Input
+              id="agentName"
+              name="agentName"
+              value={formData.agentName}
+              onChange={handleInputChange}
+              placeholder="Enter your full name"
+              required
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label htmlFor="agentPhone">Phone Number *</Label>
+            <Input
+              id="agentPhone"
+              name="agentPhone"
+              value={formData.agentPhone}
+              onChange={handleInputChange}
+              placeholder="e.g. +254 7XX XXX XXX"
+              required
+              className="mt-1"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <Label htmlFor="agentEmail">Email</Label>
+            <Input
+              id="agentEmail"
+              name="agentEmail"
+              type="email"
+              value={formData.agentEmail}
+              onChange={handleInputChange}
+              placeholder="you@example.com"
+              className="mt-1"
+            />
+          </div>
+        </div>
+      </div>
+
+      <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white" disabled={isUploading}>
         {isUploading ? "Uploading..." : "Upload Land"}
       </Button>
     </form>

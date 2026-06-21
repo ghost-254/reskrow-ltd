@@ -7,106 +7,81 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Heart, DollarSign, ShieldCheck, HeadphonesIcon } from 'lucide-react'
+import { TrendingDown, ShieldCheck, HeadphonesIcon, Banknote } from 'lucide-react'
+
+const values = [
+  {
+    icon: Banknote,
+    color: "bg-purple-100 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400",
+    title: "Competitive market pricing",
+    body: "Reskrow provides access to properties priced at fair market rates. We analyse the market to ensure you're getting the best value — whether buying, renting, or investing.",
+  },
+  {
+    icon: TrendingDown,
+    color: "bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400",
+    title: "Stable, transparent pricing",
+    body: "Our market analysis and pricing tools protect you from inflated or volatile listing prices. Every property is vetted for fair, accurate valuation before it goes live.",
+  },
+  {
+    icon: ShieldCheck,
+    color: "bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400",
+    title: "Secure escrow-backed transactions",
+    body: "Every transaction on Reskrow is backed by our escrow service. We hold funds securely until all conditions are met — eliminating fraud and protecting both buyers and sellers.",
+  },
+  {
+    icon: HeadphonesIcon,
+    color: "bg-amber-100 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400",
+    title: "Expert support & consultation",
+    body: "Our experienced real estate team is on hand to guide you through every step — from listing to closing. Get personalised advice tailored to your property goals.",
+  },
+]
 
 export default function ValueSection() {
   return (
-    <section className="container mx-auto px-4 py-16">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-        <div className="relative aspect-[4/3] rounded-[40px] overflow-hidden">
-          <Image
-            src="/r1.png"
-            alt="Modern architectural building"
-            style={{ objectFit: 'cover' }}
-            priority
-            height={600}
-            width={500}
-          />
-        </div>
-
-        <div className="space-y-6 sm:mt-1">
-          <div className="space-y-2">
-            <h3 className="text-orange-500 text-xl font-semibold">Our Value</h3>
-            <h2 className="text-4xl font-bold text-primary">Value We Give to You</h2>
-            <p className="text-muted-foreground">
-              We are dedicated to providing you with a seamless and secure real estate experience. 
-              Whether you're buying, selling, or using our escrow services, we ensure that every 
-              step of the process is easy, transparent, and beneficial for you.
-            </p>
-            <p className="text-muted-foreground">
-              We believe that finding the right property or making a secure transaction can 
-              positively impact your quality of life.
-            </p>
+    <section className="py-20 bg-white dark:bg-[hsl(213,42%,11%)]">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-xl">
+            <Image
+              src="/r1.png"
+              alt="Modern architectural building"
+              fill
+              className="object-cover"
+              priority
+            />
           </div>
 
-          <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value="item-1">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/20 flex items-center justify-center">
-                    <Heart className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <span className="font-semibold text-left">Best interest rates on the market</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                Reskrow offers competitive interest rates that make purchasing your dream 
-                property affordable. We work with trusted financial partners to secure the best 
-                rates for our clients, helping you save money and invest wisely in your future.
-              </AccordionContent>
-            </AccordionItem>
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <p className="text-accent font-semibold text-sm uppercase tracking-widest">Our Value</p>
+              <h2 className="text-3xl sm:text-4xl font-bold text-foreground" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                Why Choose Reskrow?
+              </h2>
+              <p className="text-muted-foreground leading-relaxed">
+                We are dedicated to providing a seamless, secure real estate experience — whether you're buying, selling, renting, or using our escrow service. Every step is transparent and built around your success.
+              </p>
+            </div>
 
-            <AccordionItem value="item-2">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
-                    <DollarSign className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <span className="font-semibold text-left">Prevent unstable prices</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                Our market analysis and pricing strategies help protect you from market volatility. 
-                We ensure fair and stable pricing through thorough research and expert valuation 
-                methods.
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="item-3">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
-                    <ShieldCheck className="w-5 h-5 text-green-600 dark:text-green-400" />
-                  </div>
-                  <span className="font-semibold text-left">Secure transactions with escrow services</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                Our escrow services provide a secure and trusted platform for all your real estate 
-                transactions. We act as a neutral third party to ensure both buyers and sellers are 
-                protected throughout the process.
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="item-4">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-900/20 flex items-center justify-center">
-                    <HeadphonesIcon className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                  </div>
-                  <span className="font-semibold text-left">Expert support and consultation</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                Our team of experienced real estate professionals is always ready to provide 
-                expert guidance and support. We offer personalized consultation services to help 
-                you make informed decisions about your real estate investments.
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+            <Accordion type="single" collapsible defaultValue="item-0" className="w-full space-y-1">
+              {values.map((v, i) => (
+                <AccordionItem key={i} value={`item-${i}`} className="border rounded-xl px-4 bg-card shadow-sm">
+                  <AccordionTrigger className="hover:no-underline py-4">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${v.color}`}>
+                        <v.icon className="w-4 h-4" />
+                      </div>
+                      <span className="font-semibold text-left text-sm">{v.title}</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="text-muted-foreground text-sm pb-4 pl-13 leading-relaxed">
+                    {v.body}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
         </div>
       </div>
     </section>
   )
 }
-

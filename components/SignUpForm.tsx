@@ -18,6 +18,7 @@ import {
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/utils/firebase/config";
 import { Eye, EyeOff } from "lucide-react";
+import { notifyEmail } from "@/lib/email/client";
 
 export function SignUpForm() {
   const [email, setEmail] = useState("");
@@ -88,6 +89,9 @@ export function SignUpForm() {
         url: `${window.location.origin}/auth/verification-success`, // Redirect URL on email confirmation
       });
 
+      // Branded welcome email (best-effort)
+      notifyEmail("welcome", { name: displayName || "there", email: user.email });
+
       toast({
         title: "Sign Up Successful",
         description: "Please check your email to confirm your account.",
@@ -106,9 +110,9 @@ export function SignUpForm() {
   };
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSignUp} className="space-y-4">
-        <div className="space-y-2">
+    <div className="space-y-4">
+      <form onSubmit={handleSignUp} className="space-y-3">
+        <div className="space-y-1.5">
           <Label htmlFor="displayName">Display Name</Label>
           <Input
             id="displayName"
@@ -119,7 +123,7 @@ export function SignUpForm() {
             required
           />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
@@ -130,7 +134,7 @@ export function SignUpForm() {
             required
           />
         </div>
-        <div className="space-y-2 relative">
+        <div className="space-y-1.5 relative">
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"
@@ -153,7 +157,7 @@ export function SignUpForm() {
             )}
           </Button>
         </div>
-        <div className="space-y-2 relative">
+        <div className="space-y-1.5 relative">
           <Label htmlFor="confirm-password">Confirm Password</Label>
           <Input
             id="confirm-password"
@@ -202,12 +206,10 @@ export function SignUpForm() {
           )}
         </Button>
       </form>
-      <div className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-xs text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/auth?tab=signin" className="text-primary hover:underline">
-          Sign in
-        </Link>
-      </div>
+        <Link href="/auth?tab=signin" className="text-primary hover:underline">Sign in</Link>
+      </p>
     </div>
   );
 }

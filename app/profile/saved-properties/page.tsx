@@ -67,29 +67,29 @@ export default function SavedPropertiesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <LoadingSpinner size={48} />
-          <p className="mt-4 text-gray-600">Loading your saved properties...</p>
+          <p className="mt-4 text-muted-foreground">Loading your saved properties...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Saved Properties</h1>
-              <p className="text-gray-600 mt-1 text-sm sm:text-base">
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Saved Properties</h1>
+              <p className="text-muted-foreground mt-1 text-sm sm:text-base">
                 {filteredFavorites.length} saved {filteredFavorites.length === 1 ? "property" : "properties"}
               </p>
             </div>
             <Link href="/properties">
-              <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
+              <Button className="bg-primary hover:bg-primary/90 w-full sm:w-auto">
                 <Search className="h-4 w-4 mr-2" />
                 Browse Properties
               </Button>
@@ -100,13 +100,13 @@ export default function SavedPropertiesPage() {
           <div className="flex flex-col gap-3 sm:gap-4">
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <input
                   type="text"
                   placeholder="Search saved properties..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                  className="w-full pl-10 pr-4 py-2 sm:py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm sm:text-base bg-background text-foreground"
                 />
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function SavedPropertiesPage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm sm:text-base bg-background text-foreground"
               >
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
@@ -145,13 +145,13 @@ export default function SavedPropertiesPage() {
           <TabsContent value={activeTab}>
             {filteredFavorites.length === 0 ? (
               <div className="text-center py-12 sm:py-16">
-                <div className="w-16 h-16 sm:w-24 sm:h-24 mx-auto mb-4 sm:mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-                  <Heart className="h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
+                <div className="w-16 h-16 sm:w-24 sm:h-24 mx-auto mb-4 sm:mb-6 bg-muted rounded-full flex items-center justify-center">
+                  <Heart className="h-8 w-8 sm:h-12 sm:w-12 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-2">
                   {searchTerm ? "No matching saved properties" : "No saved properties yet"}
                 </h3>
-                <p className="text-gray-600 mb-4 sm:mb-6 max-w-md mx-auto text-sm sm:text-base px-4">
+                <p className="text-muted-foreground mb-4 sm:mb-6 max-w-md mx-auto text-sm sm:text-base px-4">
                   {searchTerm
                     ? "Try adjusting your search terms to find your saved properties."
                     : "Start browsing properties and save your favorites by clicking the heart icon."}
@@ -163,7 +163,7 @@ export default function SavedPropertiesPage() {
                     </Button>
                   )}
                   <Link href="/properties">
-                    <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">Browse Properties</Button>
+                    <Button className="bg-primary hover:bg-primary/90 w-full sm:w-auto">Browse Properties</Button>
                   </Link>
                 </div>
               </div>
@@ -184,7 +184,7 @@ export default function SavedPropertiesPage() {
                       />
                       <div className="absolute top-2 sm:top-3 left-2 sm:left-3">
                         <Badge
-                          className={`text-xs ${favorite.propertyType === "property" ? "bg-blue-600" : "bg-green-600"}`}
+                          className={`text-xs ${favorite.propertyType === "property" ? "bg-primary" : "bg-green-600"}`}
                         >
                           {favorite.propertyType === "property" ? "PROPERTY" : "LAND"}
                         </Badge>
@@ -214,7 +214,7 @@ export default function SavedPropertiesPage() {
 
                     <CardContent className="p-3 sm:p-4">
                       <div className="flex justify-between items-start mb-2">
-                        <h3 className="font-bold text-base sm:text-lg text-gray-900 group-hover:text-blue-600 transition-colors">
+                        <h3 className="font-bold text-base sm:text-lg text-foreground group-hover:text-primary transition-colors">
                           <Link
                             href={`/${favorite.propertyType === "property" ? "properties" : "lands"}/${favorite.propertyId}`}
                           >
@@ -222,13 +222,13 @@ export default function SavedPropertiesPage() {
                           </Link>
                         </h3>
                         <div className="text-right">
-                          <div className="text-lg sm:text-xl font-bold text-blue-600">
+                          <div className="text-lg sm:text-xl font-bold text-primary">
                             {currencyLoading ? "Loading..." : convertAndFormat(favorite.price)}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center text-gray-600 mb-3 sm:mb-4">
+                      <div className="flex items-center text-muted-foreground mb-3 sm:mb-4">
                         <MapPin className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                         <span className="text-xs sm:text-sm">{favorite.address}</span>
                       </div>
@@ -238,7 +238,7 @@ export default function SavedPropertiesPage() {
                           <Link
                             href={`/${favorite.propertyType === "property" ? "properties" : "lands"}/${favorite.propertyId}`}
                           >
-                            <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm h-8 sm:h-9">
+                            <Button size="sm" className="bg-primary hover:bg-primary/90 text-xs sm:text-sm h-8 sm:h-9">
                               View Details
                             </Button>
                           </Link>

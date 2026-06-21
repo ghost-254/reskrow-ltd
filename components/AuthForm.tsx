@@ -3,19 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { SignUpForm } from "@/components/SignUpForm";
 import { SignInForm } from "@/components/SignInForm";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { auth } from "@/utils/firebase/config";
 import { onAuthStateChanged } from "firebase/auth";
+import Image from "next/image";
 
 export function AuthForm() {
   const [loading, setLoading] = useState(true);
@@ -26,39 +19,28 @@ export function AuthForm() {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
         const idToken = await user.getIdToken();
-
-        const response = await fetch("/api/auth/session", {
+        await fetch("/api/auth/session", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ idToken: idToken }),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
         });
-
         router.push("/");
       } else {
         try {
-          await fetch("/api/auth/logout", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-          });
-        } catch (error) {
-          console.error("Error clearing session cookie:", error);
+          await fetch("/api/auth/logout", { method: "POST" });
+        } catch {
+          // ignore
         }
-
         setLoading(false);
       }
     });
-
     return () => unsubscribe();
   }, [router]);
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <LoadingSpinner size={48} />
+      <div className="flex justify-center py-16">
+        <LoadingSpinner size={40} />
       </div>
     );
   }
@@ -67,26 +49,33 @@ export function AuthForm() {
   const tab = searchParams.get("tab") || "signin";
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl text-center">
-          Welcome to Reskrow
-        </CardTitle>
-        <CardDescription className="text-center">
-          Sign up or log in to your account
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <div className="w-full">
+      {/* Logo on mobile (hidden on desktop where the left panel shows it) */}
+      <div className="lg:hidden flex justify-center mb-6">
+        <Image
+          src="/logo.png"
+          alt="Reskrow"
+          width={120}
+          height={38}
+          className="h-8 w-auto dark:brightness-0 dark:invert"
+        />
+      </div>
+
+      <div className="bg-white dark:bg-[hsl(213,50%,11%)] rounded-2xl shadow-lg border border-border p-6">
+        {/* Header */}
+        <div className="text-center mb-5">
+          <h1 className="text-xl font-bold text-foreground">Welcome to Reskrow</h1>
+          <p className="text-sm text-muted-foreground mt-1">Sign in or create your account</p>
+        </div>
+
         {error && (
-          <div
-            className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4"
-            role="alert"
-          >
-            <span className="block sm:inline">{error}</span>
+          <div className="bg-destructive/10 border border-destructive/40 text-destructive text-sm px-3 py-2 rounded-lg mb-4" role="alert">
+            {error}
           </div>
         )}
+
         <Tabs defaultValue={tab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="signin">Sign In</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
           </TabsList>
@@ -97,20 +86,14 @@ export function AuthForm() {
             <SignUpForm />
           </TabsContent>
         </Tabs>
-      </CardContent>
-      <CardFooter className="flex justify-center">
-        <p className="text-sm text-muted-foreground">
-          By using our service, you agree to our{" "}
-          <a href="/terms" className="text-primary hover:underline">
-            Terms of Service
-          </a>{" "}
+
+        <p className="text-xs text-muted-foreground text-center mt-4">
+          By continuing, you agree to our{" "}
+          <a href="/terms" className="text-primary hover:underline">Terms</a>{" "}
           and{" "}
-          <a href="/privacy" className="text-primary hover:underline">
-            Privacy Policy
-          </a>
-          .
+          <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>.
         </p>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 }

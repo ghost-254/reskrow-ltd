@@ -1,28 +1,25 @@
-import Image from "next/image"
-import Link from "next/link"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Bed, Bath, Ruler, MapPin, Phone, Mail } from "lucide-react"
+import Image from "next/image";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Bed, Bath, Ruler, MapPin } from "lucide-react";
+import { getListingBadge, formatKsh } from "@/lib/listing";
 
 interface PropertyCardProps {
-  id: string
-  image: string
-  price: number
-  title: string
-  description: string
-  link: string
-  bedrooms?: number
-  bathrooms?: number
-  area?: number
-  location?: string
-  agentName?: string
-  agentPhone?: string
-  listingType?: string
+  id: string;
+  image: string;
+  price: number;
+  title: string;
+  description: string;
+  link: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  area?: number;
+  location?: string;
+  agentName?: string;
+  listingType?: string;
 }
 
 export function PropertyCard({
-  id,
   image,
   price,
   title,
@@ -33,80 +30,80 @@ export function PropertyCard({
   area,
   location,
   agentName,
-  agentPhone,
   listingType,
 }: PropertyCardProps) {
-  return (
-    <Card className="group hover:shadow-lg transition-all duration-300 border-0 shadow-md overflow-hidden">
-      <div className="relative">
-        <Image
-          src={image || "/placeholder.svg?height=200&width=300&query=modern property"}
-          alt={title}
-          width={300}
-          height={200}
-          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        {listingType && <Badge className="absolute top-3 left-3 bg-blue-600 hover:bg-blue-700">{listingType}</Badge>}
-        <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1">
-          <span className="text-lg font-bold text-gray-900">KSh{price?.toLocaleString() || "0"}</span>{" "}
-          {/* Changed from $ to KSh */}
-        </div>
-      </div>
+  const badge = getListingBadge(listingType);
 
-      <CardContent className="p-4">
-        <Link href={link} className="block">
-          <h3 className="font-semibold text-lg text-gray-900 mb-2 group-hover:text-blue-600 transition-colors line-clamp-1">
+  return (
+    <Link href={link || "#"} className="group block h-full">
+      <div className="property-card-hover rounded-2xl overflow-hidden bg-card border border-border shadow-sm h-full flex flex-col">
+        {/* Image */}
+        <div className="relative h-48 overflow-hidden flex-shrink-0">
+          <Image
+            src={image || "/placeholder.jpg"}
+            alt={title}
+            fill
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+
+          {/* Listing type badge — uniform across the app */}
+          <Badge className={`absolute top-3 left-3 text-[11px] font-semibold tracking-wide border-0 ${badge.className}`}>
+            {badge.label}
+          </Badge>
+
+          {/* Price badge */}
+          <div className="absolute bottom-3 left-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm rounded-lg px-3 py-1.5 shadow">
+            <span className="text-sm font-bold text-foreground">{formatKsh(price)}</span>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 flex flex-col flex-1 gap-2">
+          <h3 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors line-clamp-1 leading-snug" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
             {title}
           </h3>
-        </Link>
 
-        {location && (
-          <div className="flex items-center text-gray-600 mb-2">
-            <MapPin size={14} className="mr-1" />
-            <span className="text-sm">{location}</span>
-          </div>
-        )}
+          {location && (
+            <div className="flex items-center gap-1 text-muted-foreground">
+              <MapPin size={12} className="flex-shrink-0" />
+              <span className="text-xs truncate">{location}</span>
+            </div>
+          )}
 
-        <p className="text-gray-600 text-sm mb-3 line-clamp-2">{description}</p>
+          <p className="text-muted-foreground text-xs line-clamp-2 flex-1">{description}</p>
 
-        {(bedrooms || bathrooms || area) && (
-          <div className="flex items-center gap-4 mb-3 text-sm text-gray-600">
-            {bedrooms && (
-              <div className="flex items-center gap-1">
-                <Bed size={14} />
-                <span>{bedrooms} bed</span>
-              </div>
-            )}
-            {bathrooms && (
-              <div className="flex items-center gap-1">
-                <Bath size={14} />
-                <span>{bathrooms} bath</span>
-              </div>
-            )}
-            {area && (
-              <div className="flex items-center gap-1">
-                <Ruler size={14} />
-                <span>{area} sq ft</span>
-              </div>
-            )}
-          </div>
-        )}
+          {(bedrooms || bathrooms || area) && (
+            <div className="flex items-center gap-3 pt-2 border-t border-border text-xs text-muted-foreground">
+              {bedrooms != null && (
+                <div className="flex items-center gap-1">
+                  <Bed size={12} />
+                  <span>{bedrooms} bed</span>
+                </div>
+              )}
+              {bathrooms != null && (
+                <div className="flex items-center gap-1">
+                  <Bath size={12} />
+                  <span>{bathrooms} bath</span>
+                </div>
+              )}
+              {area != null && (
+                <div className="flex items-center gap-1">
+                  <Ruler size={12} />
+                  <span>{area} sq ft</span>
+                </div>
+              )}
+            </div>
+          )}
 
-        <div className="flex items-center justify-between pt-3 border-t">
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="flex-1 bg-transparent">
-              <Phone size={14} className="mr-1" />
-              Contact
-            </Button>
-            <Button size="sm" variant="outline" className="flex-1 bg-transparent">
-              <Mail size={14} className="mr-1" />
-              Email
-            </Button>
-          </div>
+          {agentName && (
+            <p className="text-xs text-muted-foreground/70 mt-1">
+              Listed by <span className="font-medium text-muted-foreground">{agentName}</span>
+            </p>
+          )}
         </div>
-
-        {agentName && <div className="mt-2 text-xs text-gray-500">Listed by {agentName}</div>}
-      </CardContent>
-    </Card>
-  )
+      </div>
+    </Link>
+  );
 }

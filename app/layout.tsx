@@ -1,24 +1,39 @@
 import './globals.css'
 import 'leaflet/dist/leaflet.css'
-import { Inter } from 'next/font/google'
+import { Playfair_Display, DM_Sans } from 'next/font/google'
 import { Toaster } from "@/components/ui/toaster"
-import Header from '@/components/Header'
-import Footer from '@/components/Footer'
+import { ShellLayout } from '@/components/ShellLayout'
 import { Providers } from './providers'
 import { Metadata } from 'next'
 
-const inter = Inter({ subsets: ['latin'] })
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-playfair',
+  display: 'swap',
+})
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  variable: '--font-dm-sans',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: 'Reskrow Real Estate',
-  description: 'Find your dream property with Reskrow Real Estate',
+  title: {
+    default: 'Reskrow — Secure Real Estate Marketplace',
+    template: '%s | Reskrow Real Estate',
+  },
+  description: 'Buy, sell, and rent properties with confidence. Reskrow holds funds in secure escrow until your transaction is complete — eliminating fraud.',
+  keywords: ['real estate', 'property', 'Kenya', 'buy property', 'rent property', 'escrow', 'secure transactions', 'Nairobi'],
+  openGraph: {
+    title: 'Reskrow — Secure Real Estate Marketplace',
+    description: "Buy, sell, and rent properties with confidence using Reskrow's escrow-protected transactions.",
+    type: 'website',
+    locale: 'en_KE',
+  },
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -29,12 +44,13 @@ export default function RootLayout({
           crossOrigin=""
         />
       </head>
-      <body className={inter.className}>
+      <body
+        className={`${playfair.variable} ${dmSans.variable}`}
+        style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}
+      >
         <Providers>
           <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow">{children}</main>
-            <Footer />
+            <ShellLayout>{children}</ShellLayout>
           </div>
           <Toaster />
         </Providers>
@@ -42,4 +58,3 @@ export default function RootLayout({
     </html>
   )
 }
-

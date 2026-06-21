@@ -11,8 +11,12 @@ export const metadata: Metadata = {
 
 export default function EscrowTermsPrivacyPage() {
   return (
+    <div className="bg-white dark:bg-[hsl(213,45%,7%)]">
+      <div className="bg-primary py-14 text-center">
+        <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-2">Legal</p>
+        <h1 className="text-4xl font-bold text-white" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>Escrow Terms & Privacy Policy</h1>
+      </div>
     <div className="container mx-auto px-4 py-12 max-w-4xl">
-      <h1 className="text-4xl font-bold mb-8 text-center text-primary">Escrow Terms & Privacy Policy</h1>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
         <Card className="bg-gradient-to-br from-primary/10 to-primary/5 shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
@@ -24,10 +28,10 @@ export default function EscrowTermsPrivacyPage() {
             <p className="text-muted-foreground">Protect your funds and ensure a safe property transaction with our trusted escrow service.</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5 shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+        <Card className="bg-gradient-to-br from-primary/10 to-primary/5 shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
           <CardHeader>
-            <DollarSign className="w-12 h-12 text-secondary mb-4" />
-            <CardTitle className="text-xl font-semibold text-secondary">Fair Pricing</CardTitle>
+            <DollarSign className="w-12 h-12 text-primary mb-4" />
+            <CardTitle className="text-xl font-semibold text-foreground">Fair Pricing</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">Transparent fees and competitive rates to make your real estate transaction affordable.</p>
@@ -180,6 +184,7 @@ export default function EscrowTermsPrivacyPage() {
           </p>
         </CardContent>
       </Card>
+    </div>
     </div>
   )
 }

@@ -37,6 +37,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage"
 import { addDoc, collection, serverTimestamp } from "firebase/firestore"
 import { useFirebase } from "@/app/firebase-provider"
 import { useRouter } from "next/navigation"
+import { notifyEmail } from "@/lib/email/client"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 import dynamic from "next/dynamic"
 import type { LeafletMapProps } from "@/components/LeafletMap"
@@ -350,7 +351,17 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
         agentId: user?.uid,
       }
 
-      await addDoc(collectionRef, propertyData)
+      const docRef = await addDoc(collectionRef, propertyData)
+
+      // Confirmation email to the owner + admin notification (best-effort)
+      notifyEmail("listing_created", {
+        ownerName: formData.agentName || user?.displayName || "there",
+        ownerEmail: formData.agentEmail || user?.email,
+        title: formData.title,
+        price: formData.price,
+        type: propertyCategory || "Property",
+        listingId: docRef.id,
+      })
 
       toast({
         title: "Property Listed Successfully!",
@@ -396,38 +407,39 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-5">
           {steps.map((step, index) => {
             const Icon = step.icon
+            const active = index === currentStep
+            const done = index < currentStep
             return (
-              <div key={step.id} className="flex items-center">
-                <div
-                  className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors ${
-                    index <= currentStep ? "bg-blue-600 border-blue-600 text-white" : "border-gray-300 text-gray-400"
-                  }`}
-                >
-                  <Icon size={20} />
-                </div>
+              <div key={step.id} className="flex items-center flex-1 last:flex-none">
+                <Icon
+                  size={active ? 26 : 22}
+                  strokeWidth={active ? 2.5 : 2}
+                  className={`transition-all flex-shrink-0 ${done || active ? "text-primary" : "text-muted-foreground/35"}`}
+                />
                 {index < steps.length - 1 && (
-                  <div
-                    className={`w-full h-0.5 mx-4 transition-colors ${
-                      index < currentStep ? "bg-blue-600" : "bg-gray-300"
-                    }`}
-                  />
+                  <div className={`flex-1 h-0.5 mx-3 rounded-full transition-colors ${done ? "bg-primary" : "bg-border"}`} />
                 )}
               </div>
             )
           })}
         </div>
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900">{steps[currentStep].title}</h2>
+          <p className="text-[hsl(43,65%,47%)] text-xs font-semibold uppercase tracking-[0.12em] mb-1">
+            Step {currentStep + 1} of {steps.length}
+          </p>
+          <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+            {steps[currentStep].title}
+          </h2>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         <Card className="shadow-lg border-0">
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
-            <CardTitle className="flex items-center gap-2 text-gray-900">
+          <CardHeader className="bg-muted">
+            <CardTitle className="flex items-center gap-2 text-foreground">
               <StepIcon size={24} />
               {steps[currentStep].title}
             </CardTitle>
@@ -513,7 +525,7 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
                   <div>
                     <Label className="text-base font-medium">Price (KES) *</Label>
                     <div className="relative mt-2">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground font-medium">
                         KSh
                       </span>
                       <Input
@@ -524,7 +536,7 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
                         className="pl-12"
                       />
                     </div>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Enter the price in Kenya Shillings (KES).
                     </p>
                   </div>
@@ -891,10 +903,10 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
                       onChange={(e) => e.target.files && handleImageUpload(e.target.files)}
                       className="hidden"
                     />
-                    <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <p className="text-lg font-medium text-gray-700 mb-2">Upload Property Images</p>
-                    <p className="text-sm text-gray-500">Click to browse or drag and drop images here</p>
-                    <p className="text-xs text-gray-400 mt-2">Recommended: At least 5 high-quality images</p>
+                    <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <p className="text-lg font-medium text-foreground mb-2">Upload Property Images</p>
+                    <p className="text-sm text-muted-foreground">Click to browse or drag and drop images here</p>
+                    <p className="text-xs text-muted-foreground mt-2">Recommended: At least 5 high-quality images</p>
                   </div>
                 </div>
 
@@ -920,7 +932,7 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
                           >
                             <X className="h-4 w-4" />
                           </Button>
-                          {index === 0 && <Badge className="absolute bottom-2 left-2 bg-blue-600">Main Photo</Badge>}
+                          {index === 0 && <Badge className="absolute bottom-2 left-2 bg-primary text-white border-0">Main Photo</Badge>}
                         </div>
                       ))}
                     </div>
@@ -932,8 +944,8 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
             {currentStep === 5 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Agent Contact Information</h3>
-                  <p className="text-gray-600">This information will be displayed to potential buyers/renters</p>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">Agent Contact Information</h3>
+                  <p className="text-muted-foreground">This information will be displayed to potential buyers/renters</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -970,7 +982,7 @@ export default function PropertyForm({ propertyCategory }: PropertyFormProps) {
 
                 <Card className="bg-blue-50 border-blue-200">
                   <CardContent className="p-6">
-                    <h4 className="font-semibold text-gray-900 mb-4">Listing Summary</h4>
+                    <h4 className="font-semibold text-foreground mb-4">Listing Summary</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div>
                         <span className="font-medium">Property:</span> {formData.title || "Not specified"}

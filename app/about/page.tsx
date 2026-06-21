@@ -44,6 +44,13 @@ export default function AboutPage() {
   if (!mounted) return null
 
   return (
+    <div className="bg-white dark:bg-[hsl(213,45%,7%)]">
+      {/* Navy Hero */}
+      <div className="bg-primary dark:bg-[hsl(213,45%,7%)] py-16 text-center border-b border-primary/20">
+        <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-2">Our Story</p>
+        <h1 className="text-4xl sm:text-5xl font-bold text-white mb-3" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>About Reskrow</h1>
+        <p className="text-white/70 max-w-md mx-auto">Revolutionizing real estate in Kenya through technology, transparency, and trust.</p>
+      </div>
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       {/* Hero Section */}
       <section className="mb-20">
@@ -51,7 +58,7 @@ export default function AboutPage() {
           initial={{ opacity: 0, y: -50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="text-4xl md:text-5xl font-bold mb-4 text-center"
+          className="sr-only"
         >
           About Reskrow
         </motion.h1>
@@ -100,7 +107,7 @@ export default function AboutPage() {
       <section className="mb-20">
         <Card className="bg-secondary/10 border-secondary/20">
           <CardHeader>
-            <CardTitle className="text-3xl font-bold text-secondary flex items-center">
+            <CardTitle className="text-3xl font-bold text-primary flex items-center">
               <Compass className="mr-2" /> Our Vision
             </CardTitle>
           </CardHeader>
@@ -157,7 +164,7 @@ export default function AboutPage() {
           <Link href="/testimonials" passHref>
             <Card className="bg-secondary/10 border-secondary/20 cursor-pointer hover:bg-secondary/20 transition-colors duration-300">
               <CardHeader>
-                <CardTitle className="flex items-center text-2xl font-bold text-secondary">
+                <CardTitle className="flex items-center text-2xl font-bold text-foreground">
                   <Star className="mr-2" /> Testimonials
                 </CardTitle>
               </CardHeader>
@@ -199,6 +206,7 @@ export default function AboutPage() {
           <Link href="/contact">Get Started Today</Link>
         </Button>
       </section>
+    </div>
     </div>
   )
 }

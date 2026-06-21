@@ -32,6 +32,7 @@ import { LoadingSpinner } from "@/components/LoadingSpinner"
 import { useCurrency } from "@/hooks/useCurrency"
 import { useFavorites } from "@/hooks/useFavorites"
 import { ShareModal } from "@/components/ShareModal"
+import { getListingBadge } from "@/lib/listing"
 
 interface Property {
   id: string
@@ -228,18 +229,15 @@ export default function BuyPage() {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute top-3 left-3 flex gap-2">
-          <Badge className="bg-green-600 hover:bg-green-700 text-white">
-            <TrendingUp className="h-3 w-3 mr-1" />
-            FOR SALE
-          </Badge>
-          {property.featured && <Badge className="bg-orange-600 hover:bg-orange-700">FEATURED</Badge>}
+          <Badge className="bg-primary text-white border-0 text-[11px] font-semibold">For Sale</Badge>
+          {property.featured && <Badge className="bg-accent text-white border-0 text-[11px] font-semibold">Featured</Badge>}
         </div>
         <div className="absolute top-3 right-3 flex gap-2">
           <Button
             size="icon"
             variant="secondary"
             className={`h-8 w-8 bg-white/90 hover:bg-white transition-colors ${
-              isFavorite(property.id) ? "text-red-500" : "text-gray-600"
+              isFavorite(property.id) ? "text-red-500" : "text-muted-foreground"
             }`}
             onClick={() => handleFavoriteToggle(property, "property")}
           >
@@ -386,9 +384,8 @@ export default function BuyPage() {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute top-3 left-3">
-          <Badge className="bg-green-600 hover:bg-green-700 text-white">
-            <TrendingUp className="h-3 w-3 mr-1" />
-            FOR SALE
+          <Badge className={`border-0 text-[11px] font-semibold ${getListingBadge(land.availability).className}`}>
+            {getListingBadge(land.availability).label}
           </Badge>
         </div>
         <div className="absolute top-3 right-3 flex gap-2">
@@ -396,7 +393,7 @@ export default function BuyPage() {
             size="icon"
             variant="secondary"
             className={`h-8 w-8 bg-white/90 hover:bg-white transition-colors ${
-              isFavorite(land.id) ? "text-red-500" : "text-gray-600"
+              isFavorite(land.id) ? "text-red-500" : "text-muted-foreground"
             }`}
             onClick={() => handleFavoriteToggle(land, "land")}
           >

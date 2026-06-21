@@ -25,182 +25,200 @@ export default function PMSPage() {
   ]
 
   return (
-    <div className="relative">
-      <div className="min-h-screen bg-gradient-to-b from-background to-background/80 dark:from-gray-900 dark:to-gray-800 text-foreground dark:text-white overflow-hidden">
-        <div className="absolute inset-0 bg-[url('/bg-wireframe.png')] opacity-10 dark:opacity-20 -z-10"></div>
-        <div className="relative z-0">
-          <section className="container mx-auto px-4 py-16 bg-gradient-to-br from-primary/5 to-secondary/5 dark:from-primary/10 dark:to-secondary/10 rounded-b-3xl">
-            <motion.h1 
-              className="text-4xl md:text-5xl font-bold text-center mb-8 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary dark:from-primary-foreground dark:to-secondary-foreground"
-              initial={{ opacity: 0, y: -50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-            >
-              Next-Gen Property Management Software
-            </motion.h1>
+    <div className="min-h-screen bg-background text-foreground overflow-hidden">
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center mb-24">
-              <motion.div
-                initial={{ opacity: 0, x: -50 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="relative"
-              >
-                <div className="absolute -top-10 -left-10 w-20 h-20 bg-primary/20 dark:bg-primary/40 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-                <div className="absolute -bottom-10 -right-10 w-20 h-20 bg-secondary/20 dark:bg-secondary/40 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-                <div className="absolute -bottom-10 left-10 w-20 h-20 bg-accent/20 dark:bg-accent/40 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-                <div className="relative bg-card dark:bg-gray-800 p-8 rounded-2xl shadow-2xl border border-border">
-                  <h2 className="text-2xl md:text-3xl font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary dark:from-primary-foreground dark:to-secondary-foreground">Revolutionize Your Property Management</h2>
-                  <p className="text-base md:text-lg text-muted-foreground dark:text-gray-300 mb-6">
-                    Our cutting-edge PMS offers a comprehensive solution to transform your property management tasks. From AI-powered tenant screening to real-time financial analytics, we've redefined efficiency.
-                  </p>
-                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground">
-                    <Link href="#features">
-                      Explore Features <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
-                  </Button>
-                </div>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, delay: 0.4 }}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-6"
-              >
-                {keyBenefits.map((benefit, index) => (
-                  <Card key={benefit.title} className="bg-card/50 dark:bg-gray-800/50 border-border hover:bg-card/80 dark:hover:bg-gray-700/80 transition-colors duration-300">
-                    <CardHeader>
-                      <benefit.icon className="w-10 h-10 text-primary dark:text-primary-foreground mb-4" />
-                      <CardTitle className="text-xl font-semibold text-foreground dark:text-gray-100">{benefit.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-muted-foreground dark:text-gray-300">{benefit.description}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </motion.div>
-            </div>
-          </section>
-
-          <section className="bg-secondary/5 dark:bg-secondary/10 py-24">
-            <div className="container mx-auto px-4">
-              <motion.div
-                initial={{ opacity: 0, y: 50 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.6 }}
-                className="relative h-64 md:h-96 mb-24 rounded-3xl overflow-hidden"
-              >
-                <Image
-                  src="/pms-dashboard.png"
-                  alt="PMS Dashboard"
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, 90vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 dark:from-gray-900/80 via-transparent to-transparent"></div>
-                <div className="absolute bottom-8 left-8 right-8 text-foreground dark:text-white">
-                  <h3 className="text-2xl font-semibold mb-2">Intuitive Dashboard</h3>
-                  <p className="text-muted-foreground dark:text-gray-300">Get a bird's-eye view of your entire property portfolio with our state-of-the-art dashboard.</p>
-                </div>
-              </motion.div>
-            </div>
-          </section>
-
-          <section id="features" className="bg-primary/5 dark:bg-primary/10 py-24">
-            <div className="container mx-auto px-4">
-              <h2 className="text-3xl md:text-4xl font-semibold text-center mb-12 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary dark:from-primary-foreground dark:to-secondary-foreground">Cutting-Edge Features</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {features.map((feature, index) => (
-                  <motion.div
-                    key={feature.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: index * 0.1 }}
-                  >
-                    <Card className="h-full bg-card dark:bg-gray-800 border-border hover:bg-card/80 dark:hover:bg-gray-700/80 transition-colors duration-300">
-                      <CardHeader>
-                        <feature.icon className="w-12 h-12 text-primary dark:text-primary-foreground mb-4" />
-                        <CardTitle className="text-xl font-semibold text-foreground dark:text-gray-100">{feature.title}</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-muted-foreground dark:text-gray-300">{feature.description}</p>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="bg-accent/5 dark:bg-accent/10 py-24">
-            <div className="container mx-auto px-4">
-              <div className="bg-card dark:bg-gray-800 rounded-3xl p-8 md:p-12 relative overflow-hidden">
-                <div className="absolute inset-0 bg-[url('/bg-wireframe.png')] opacity-5 dark:opacity-10"></div>
-                <div className="relative z-10">
-                  <h2 className="text-3xl md:text-4xl font-semibold text-center mb-12 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary dark:from-primary-foreground dark:to-secondary-foreground">Why Choose Our PMS?</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                    <div>
-                      <h3 className="text-2xl font-semibold mb-6 text-secondary dark:text-secondary-foreground">For Property Managers</h3>
-                      <ul className="space-y-4">
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Centralized property and tenant management</span>
-                        </li>
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Automated rent collection and late fee calculation</span>
-                        </li>
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Comprehensive financial reporting</span>
-                        </li>
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Streamlined maintenance request handling</span>
-                        </li>
-                      </ul>
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-semibold mb-6 text-secondary dark:text-secondary-foreground">For Property Owners</h3>
-                      <ul className="space-y-4">
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Real-time property performance insights</span>
-                        </li>
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Increased operational efficiency</span>
-                        </li>
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Enhanced tenant satisfaction</span>
-                        </li>
-                        <li className="flex items-start">
-                          <CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400 mr-2 flex-shrink-0" />
-                          <span className="text-muted-foreground dark:text-gray-300">Improved decision-making with data-driven reports</span>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="bg-gradient-to-b from-background to-background/80 dark:from-gray-900 dark:to-gray-800 py-24">
-            <div className="container mx-auto px-4 text-center">
-              <h2 className="text-3xl md:text-4xl font-semibold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary dark:from-primary-foreground dark:to-secondary-foreground">Ready to Transform Your Property Management?</h2>
-              <p className="text-xl text-muted-foreground dark:text-gray-300 mb-8 max-w-2xl mx-auto">
-                Join thousands of satisfied property managers and owners who have revolutionized their operations with our next-gen PMS.
-              </p>
-              <Button size="lg" className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground text-lg px-8 py-4 rounded-full">
-                Get Started Today
-              </Button>
-            </div>
-          </section>
+      {/* ── Hero ── */}
+      <section className="bg-primary dark:bg-slate-950 py-20 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-5">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-accent rounded-full blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent rounded-full blur-3xl" />
         </div>
-      </div>
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: -30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="text-center mb-14"
+          >
+            <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-3">Coming Soon</p>
+            <h1
+              className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-5"
+              style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+            >
+              Next-Gen Property
+              <span className="block text-accent">Management Software</span>
+            </h1>
+            <p className="text-white/70 text-lg max-w-2xl mx-auto">
+              A comprehensive platform to transform how you manage properties — from tenant portals to real-time financial analytics.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -40 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="bg-white/10 dark:bg-white/5 backdrop-blur-sm border border-white/15 p-8 rounded-2xl"
+            >
+              <h2
+                className="text-2xl md:text-3xl font-bold text-white mb-4"
+                style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+              >
+                Revolutionize Your Property Management
+              </h2>
+              <p className="text-white/70 mb-6 leading-relaxed">
+                Our cutting-edge PMS offers a comprehensive solution to transform your property management tasks. From AI-powered tenant screening to real-time financial analytics, we've redefined efficiency.
+              </p>
+              <Button asChild size="lg" className="bg-accent hover:bg-accent/90 text-primary font-semibold">
+                <Link href="#features">
+                  Explore Features <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
+              {keyBenefits.map((benefit) => (
+                <div key={benefit.title} className="bg-white/10 dark:bg-white/5 backdrop-blur-sm border border-white/15 rounded-xl p-5">
+                  <benefit.icon className="w-8 h-8 text-accent mb-3" />
+                  <h3 className="text-white font-semibold mb-1">{benefit.title}</h3>
+                  <p className="text-white/60 text-sm">{benefit.description}</p>
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Dashboard Preview ── */}
+      <section className="py-20 bg-[hsl(213,20%,97%)] dark:bg-[hsl(213,40%,10%)]">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative h-64 md:h-96 rounded-3xl overflow-hidden shadow-2xl">
+            <Image
+              src="/pms-dashboard.png"
+              alt="PMS Dashboard"
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 90vw"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent" />
+            <div className="absolute bottom-8 left-8 right-8 text-white">
+              <h3 className="text-2xl font-bold mb-1" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                Intuitive Dashboard
+              </h3>
+              <p className="text-white/70 text-sm">
+                Get a bird's-eye view of your entire property portfolio with our state-of-the-art dashboard.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Features ── */}
+      <section id="features" className="py-20 bg-white dark:bg-[hsl(213,42%,11%)]">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-2">What's Included</p>
+            <h2
+              className="text-3xl md:text-4xl font-bold text-foreground"
+              style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+            >
+              Cutting-Edge Features
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((feature, index) => (
+              <motion.div
+                key={feature.title}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+              >
+                <Card className="h-full border-border hover:shadow-md transition-shadow duration-300">
+                  <CardHeader>
+                    <feature.icon className="w-10 h-10 text-primary mb-3" />
+                    <CardTitle className="text-lg font-semibold text-foreground">{feature.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground text-sm">{feature.description}</p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Why Choose ── */}
+      <section className="py-20 bg-[hsl(213,20%,97%)] dark:bg-[hsl(213,40%,10%)]">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-card border border-border rounded-3xl p-8 md:p-12">
+            <div className="text-center mb-12">
+              <h2
+                className="text-3xl md:text-4xl font-bold text-foreground"
+                style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+              >
+                Why Choose Our PMS?
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              <div>
+                <h3 className="text-xl font-bold mb-5 text-accent">For Property Managers</h3>
+                <ul className="space-y-3">
+                  {["Centralized property and tenant management", "Automated rent collection and late fee calculation", "Comprehensive financial reporting", "Streamlined maintenance request handling"].map((item) => (
+                    <li key={item} className="flex items-start gap-3">
+                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground text-sm">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-xl font-bold mb-5 text-accent">For Property Owners</h3>
+                <ul className="space-y-3">
+                  {["Real-time property performance insights", "Increased operational efficiency", "Enhanced tenant satisfaction", "Improved decision-making with data-driven reports"].map((item) => (
+                    <li key={item} className="flex items-start gap-3">
+                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground text-sm">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA — light section so it contrasts with the dark navy footer ── */}
+      <section className="py-20 bg-[hsl(213,30%,97%)] dark:bg-[hsl(213,40%,10%)]">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="text-[hsl(43,65%,47%)] font-semibold text-xs uppercase tracking-[0.15em] mb-3">
+            Get Started
+          </p>
+          <h2
+            className="text-3xl md:text-4xl font-bold text-foreground mb-4"
+            style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+          >
+            Ready to Transform Your Property Management?
+          </h2>
+          <p className="text-muted-foreground text-base mb-10 max-w-xl mx-auto leading-relaxed">
+            Join property managers and owners across Kenya who are streamlining their operations with our next-gen PMS.
+          </p>
+          <div className="flex flex-wrap gap-4 justify-center">
+            <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-white font-semibold px-8 rounded-full">
+              <Link href="/contact">Get Early Access</Link>
+            </Button>
+            {/* Solid gold outline — always visible, no bg override issues */}
+            <Button asChild size="lg" className="bg-transparent border-2 border-[hsl(43,65%,47%)] text-[hsl(43,65%,40%)] hover:bg-[hsl(43,65%,47%)] hover:text-white font-semibold px-8 rounded-full transition-colors">
+              <Link href="/contact">Talk to Us</Link>
+            </Button>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
-

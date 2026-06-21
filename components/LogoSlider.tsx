@@ -29,7 +29,7 @@ const logos = [
 
 export function LogoSlider() {
   return (
-    <div className="w-full bg-white/5 backdrop-blur-sm py-8 sm:py-12 overflow-hidden">
+    <div className="w-full bg-[hsl(213,30%,97%)] dark:bg-[hsl(213,40%,10%)] border-y border-border py-8 sm:py-10 overflow-hidden">
       <div className="relative flex">
         <div className="animate-marquee whitespace-nowrap flex items-center">
           {logos.concat(logos).map((logo, index) => (

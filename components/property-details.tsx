@@ -1,11 +1,14 @@
-"use client"
+﻿"use client"
 
 import { useState, useEffect } from "react"
 import { doc, getDoc } from "firebase/firestore"
-import { db } from "@/utils/firebase/config"
+import { db, auth } from "@/utils/firebase/config"
+import { useAuthState } from "react-firebase-hooks/auth"
 import { useCurrency } from "@/hooks/useCurrency"
 import { useFavorites } from "@/hooks/useFavorites"
 import { ShareModal } from "@/components/ShareModal"
+import { EscrowRequestDialog } from "@/components/EscrowRequestDialog"
+import { MessageDrawer, type MessageTarget } from "@/components/MessageDrawer"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -28,8 +31,14 @@ import {
   Car,
   Zap,
   Droplets,
+  MessageSquare,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useToast } from "@/hooks/use-toast"
+import { getListingBadge } from "@/lib/listing"
 import dynamic from "next/dynamic"
 
 const LeafletMap = dynamic(() => import("@/components/LeafletMap"), {
@@ -41,6 +50,7 @@ interface Property {
   title: string
   address: string
   price: number
+  priceType?: string
   pricePerSqFt?: number
   bedrooms: number
   bathrooms: number
@@ -86,13 +96,24 @@ interface Property {
   ref?: string
 }
 
+// Types for the new fields we need
+interface PropertyWithAgent extends Property {
+  agentId?: string
+}
+
 export default function PropertyDetails({ id }: { id: string }) {
-  const [property, setProperty] = useState<Property | null>(null)
+  const [property, setProperty] = useState<PropertyWithAgent | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const { convertAndFormat } = useCurrency()
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites()
   const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [escrowDialogOpen, setEscrowDialogOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null)
+  const [user] = useAuthState(auth)
+  const router = useRouter()
+  const { toast } = useToast()
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -140,10 +161,28 @@ export default function PropertyDetails({ id }: { id: string }) {
     }
   }
 
+  const handleMessageSeller = () => {
+    if (!user) { router.push("/auth?tab=signin"); return }
+
+    if (property?.agentId === user.uid) {
+      toast({ title: "This is your listing", description: "You cannot message yourself." })
+      return
+    }
+
+    setMessageTarget({
+      propertyId: property!.id,
+      propertyTitle: property!.title,
+      propertyImage: property!.images?.[0] || "",
+      sellerId: property!.agentId || "",
+      sellerName: property!.agentName || "Seller",
+    })
+    setDrawerOpen(true)
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
       </div>
     )
   }
@@ -151,11 +190,11 @@ export default function PropertyDetails({ id }: { id: string }) {
   if (!property) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Property Not Found</h2>
-          <p className="text-gray-600">The property you're looking for doesn't exist.</p>
+        <div className="text-center space-y-3">
+          <h2 className="text-2xl font-bold text-foreground">Property Not Found</h2>
+          <p className="text-muted-foreground text-sm">This listing may have been removed or doesn't exist.</p>
           <Link href="/properties">
-            <Button className="mt-4">Back to Properties</Button>
+            <Button className="mt-2">Back to Properties</Button>
           </Link>
         </div>
       </div>
@@ -163,469 +202,386 @@ export default function PropertyDetails({ id }: { id: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Breadcrumb */}
-      <div className="bg-white border-b">
-        <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center space-x-2 text-sm text-gray-600">
-            <Link href="/" className="hover:text-blue-600">
-              Home
-            </Link>
-            <span>›</span>
-            <Link href="/properties" className="hover:text-blue-600">
-              Properties
-            </Link>
-            <span>›</span>
-            <span className="text-gray-900">{property.title}</span>
+    <div className="min-h-screen bg-white dark:bg-[hsl(213,45%,7%)]">
+      {/* ── Top bar: breadcrumb + actions ── */}
+      <div className="sticky top-16 z-30 bg-white dark:bg-[hsl(213,50%,11%)] border-b border-border">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
+          <nav className="flex items-center gap-1.5 text-xs text-muted-foreground overflow-hidden">
+            <Link href="/" className="hover:text-primary transition-colors whitespace-nowrap">Home</Link>
+            <span>/</span>
+            <Link href="/properties" className="hover:text-primary transition-colors whitespace-nowrap">Properties</Link>
+            <span>/</span>
+            <span className="text-foreground font-medium truncate">{property.title}</span>
           </nav>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`h-8 w-8 ${isFavorite(property.id) ? "text-red-500" : "text-muted-foreground"}`}
+              onClick={handleFavoriteToggle}
+            >
+              <Heart className={`h-4 w-4 ${isFavorite(property.id) ? "fill-current" : ""}`} />
+            </Button>
+            <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground" onClick={() => setShareModalOpen(true)}>
+              <Share2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-8">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <Badge className="bg-blue-600">{property.listingType}</Badge>
-              {property.buildingType && <Badge variant="outline">{property.buildingType}</Badge>}
-              {property.condition && <Badge variant="outline">{property.condition}</Badge>}
-            </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">{property.title}</h1>
-            <div className="flex items-center text-gray-600 mb-4">
-              <MapPin className="h-4 w-4 mr-1" />
-              <span>{property.address}</span>
-            </div>
-            <div className="flex items-center gap-6 text-sm text-gray-600">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1">
-                  <Bed className="h-4 w-4" />
-                  <span>{property.bedrooms} BEDS</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Bath className="h-4 w-4" />
-                  <span>{property.bathrooms} BATHS</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Ruler className="h-4 w-4" />
-                  <span>{property.area} SF</span>
-                </div>
-                {property.garages && (
-                  <div className="flex items-center gap-1">
-                    <Car className="h-4 w-4" />
-                    <span>{property.garages} GARAGE</span>
-                  </div>
-                )}
+      {/* ══ Split hero: carousel (left) + map (right) — Zillow-style ════════ */}
+      {property.images?.length > 0 && (
+        <div className="bg-[hsl(213,20%,10%)]">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-1">
+            {/* Carousel */}
+            <div className="lg:col-span-2 relative h-[48vh] lg:h-[62vh] overflow-hidden group">
+              <Image
+                src={property.images[selectedImageIndex]}
+                alt={`${property.title} — photo ${selectedImageIndex + 1}`}
+                fill
+                className="object-cover transition-opacity duration-300"
+                priority
+                sizes="(max-width: 1024px) 100vw, 66vw"
+              />
+              <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 60%, rgba(8,20,50,0.45) 100%)' }} />
+              {property.images.length > 1 && (
+                <>
+                  <button onClick={prevImage} className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-white shadow-lg flex items-center justify-center transition-all">
+                    <ChevronLeft className="h-5 w-5 text-foreground" />
+                  </button>
+                  <button onClick={nextImage} className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-white shadow-lg flex items-center justify-center transition-all">
+                    <ChevronRight className="h-5 w-5 text-foreground" />
+                  </button>
+                </>
+              )}
+              <div className="absolute bottom-4 right-4 bg-black/60 backdrop-blur-sm text-white text-xs px-3 py-1 rounded-full">
+                {selectedImageIndex + 1} / {property.images.length}
               </div>
+            </div>
+
+            {/* Map — desktop only, fills the right column at the same height */}
+            <div className="hidden lg:block relative h-[62vh]">
+              {property.location?.lat ? (
+                <>
+                  <LeafletMap
+                    center={[property.location.lat, property.location.lng]}
+                    zoom={15}
+                    markerPosition={[property.location.lat, property.location.lng]}
+                    showSearch={false}
+                    addressInput={null}
+                  />
+                  <div className="absolute top-3 left-3 z-[400] bg-white/95 dark:bg-[hsl(213,50%,11%)]/95 backdrop-blur-sm rounded-lg px-3 py-1.5 shadow-md pointer-events-none flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-primary" />
+                    <span className="text-xs font-semibold text-foreground">{property.address?.split(",")[0] || "View location"}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="h-full bg-[hsl(213,20%,15%)] flex items-center justify-center">
+                  <p className="text-white/40 text-sm">No location set</p>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="lg:text-right mt-4 lg:mt-0">
-            <div className="text-3xl font-bold text-blue-600 mb-1">{convertAndFormat(property.price)}</div>
-            {property.pricePerSqFt && (
-              <div className="text-lg text-gray-600 mb-1">{convertAndFormat(property.pricePerSqFt)} per sq ft</div>
-            )}
-            <div className="text-sm text-gray-500 mb-4">
-              {property.ref && (
-                <>
-                  Ref: {property.ref}
-                  <br />
-                </>
-              )}
-              {property.updated && <>Updated: {property.updated}</>}
+          {/* Thumbnail strip — full width below the split */}
+          {property.images.length > 1 && (
+            <div className="bg-[hsl(213,20%,8%)] px-4 py-2 flex gap-2 overflow-x-auto">
+              {property.images.map((img, i) => (
+                <button key={i} onClick={() => setSelectedImageIndex(i)}
+                  className={`relative flex-shrink-0 w-16 h-12 rounded-lg overflow-hidden border-2 transition-all ${i === selectedImageIndex ? "border-[hsl(43,65%,47%)] opacity-100" : "border-transparent opacity-50 hover:opacity-80"}`}>
+                  <Image src={img} alt={`Thumb ${i + 1}`} fill className="object-cover" sizes="64px" />
+                </button>
+              ))}
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleFavoriteToggle}
-                className={isFavorite(property.id) ? "text-red-500 border-red-500" : ""}
-              >
-                <Heart className={`h-4 w-4 mr-1 ${isFavorite(property.id) ? "fill-current" : ""}`} />
-                {isFavorite(property.id) ? "Saved" : "Save"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-teal-600 text-white border-teal-600 hover:bg-teal-700"
-                onClick={() => setShareModalOpen(true)}
-              >
-                <Share2 className="h-4 w-4 mr-1" />
-                Share
-              </Button>
+          )}
+        </div>
+      )}
+
+      {/* ══ Content ════════════════════════════════════════════════════════ */}
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        {/* ── Title, price, specs ── */}
+        <div className="mb-8">
+          <div className="flex flex-wrap gap-2 mb-3">
+            <Badge className={`text-xs font-semibold border-0 ${getListingBadge(property.listingType).className}`}>
+              {getListingBadge(property.listingType).label}
+            </Badge>
+            {property.buildingType && <Badge variant="outline" className="text-xs">{property.buildingType}</Badge>}
+            {property.condition && <Badge variant="outline" className="text-xs">{property.condition}</Badge>}
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-3 leading-tight"
+            style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+            {property.title}
+          </h1>
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-5">
+            <MapPin className="h-4 w-4 flex-shrink-0" />
+            <span>{property.address}</span>
+          </div>
+
+          {/* Price + key stats */}
+          <div className="flex flex-wrap items-center justify-between gap-4 py-5 border-y border-border">
+            <div>
+              <p className="text-4xl font-bold text-primary leading-none">{convertAndFormat(property.price)}</p>
+              {property.priceType === "monthly" && <p className="text-sm text-muted-foreground mt-1">per month</p>}
+              {property.pricePerSqFt && <p className="text-sm text-muted-foreground mt-0.5">{convertAndFormat(property.pricePerSqFt)} / sq ft</p>}
             </div>
+            <div className="flex gap-5 text-sm">
+              {property.bedrooms > 0 && <div className="text-center"><Bed className="h-5 w-5 text-primary mx-auto mb-1" /><p className="font-semibold text-foreground">{property.bedrooms}</p><p className="text-xs text-muted-foreground">Beds</p></div>}
+              {property.bathrooms > 0 && <div className="text-center"><Bath className="h-5 w-5 text-primary mx-auto mb-1" /><p className="font-semibold text-foreground">{property.bathrooms}</p><p className="text-xs text-muted-foreground">Baths</p></div>}
+              {property.area > 0 && <div className="text-center"><Ruler className="h-5 w-5 text-primary mx-auto mb-1" /><p className="font-semibold text-foreground">{property.area}</p><p className="text-xs text-muted-foreground">Sq Ft</p></div>}
+              {property.garages && <div className="text-center"><Car className="h-5 w-5 text-primary mx-auto mb-1" /><p className="font-semibold text-foreground">{property.garages}</p><p className="text-xs text-muted-foreground">Garage</p></div>}
+            </div>
+          </div>
+
+          {/* Desktop CTAs */}
+          <div className="hidden sm:flex gap-3 mt-5">
+            <Button className="bg-primary hover:bg-primary/90 text-white font-semibold px-6"
+              onClick={() => setEscrowDialogOpen(true)}
+              disabled={!!property.agentId && property.agentId === user?.uid}>
+              <Shield className="h-4 w-4 mr-2" />Buy via Escrow
+            </Button>
+            <Button variant="outline"
+              className="border-2 border-primary text-primary hover:bg-primary hover:text-white bg-transparent font-semibold transition-colors px-6"
+              onClick={handleMessageSeller}>
+              <MessageSquare className="h-4 w-4 mr-2" />Message Seller
+            </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Image Gallery */}
-            {property.images && property.images.length > 0 && (
-              <Card className="overflow-hidden">
-                <div className="relative">
-                  <div className="relative h-96 lg:h-[500px]">
-                    <Image
-                      src={
-                        property.images[selectedImageIndex] ||
-                        "/placeholder.svg?height=500&width=800&query=property interior" ||
-                        "/placeholder.svg" ||
-                        "/placeholder.svg"
-                      }
-                      alt={`${property.title} - Image ${selectedImageIndex + 1}`}
-                      fill
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/20" />
+        {/* ── Two-column layout ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+          {/* ── Left: content ─────────────────────────────────────── */}
+          <div className="lg:col-span-2 space-y-10">
 
-                    {/* Navigation Arrows */}
-                    {property.images.length > 1 && (
-                      <>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/90 hover:bg-white"
-                          onClick={prevImage}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/90 hover:bg-white"
-                          onClick={nextImage}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                      </>
-                    )}
-
-                    {/* Image Counter */}
-                    <div className="absolute bottom-4 right-4 bg-black/70 text-white px-3 py-1 rounded-full text-sm">
-                      {selectedImageIndex + 1} / {property.images.length}
-                    </div>
-                  </div>
-
-                  {/* Thumbnail Strip */}
-                  {property.images.length > 1 && (
-                    <div className="p-4 bg-white">
-                      <div className="flex gap-2 overflow-x-auto">
-                        {property.images.map((image, index) => (
-                          <button
-                            key={index}
-                            onClick={() => setSelectedImageIndex(index)}
-                            className={`relative flex-shrink-0 w-20 h-16 rounded overflow-hidden border-2 transition-colors ${
-                              index === selectedImageIndex ? "border-blue-600" : "border-gray-200"
-                            }`}
-                          >
-                            <Image
-                              src={image || "/placeholder.svg?height=64&width=80&query=property thumbnail"}
-                              alt={`Thumbnail ${index + 1}`}
-                              fill
-                              className="object-cover"
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            )}
-
-            {/* Property Description */}
-            <Card>
-              <CardContent className="p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Property Description</h2>
-                <p className="text-gray-700 leading-relaxed">{property.description}</p>
-              </CardContent>
-            </Card>
+            {/* Description */}
+            <div>
+              <h2 className="text-xl font-bold text-foreground mb-4"
+                style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                About This Property
+              </h2>
+              <p className="text-muted-foreground leading-relaxed text-[15px]">{property.description}</p>
+            </div>
 
             {/* Property Details */}
-            <Card>
-              <CardContent className="p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-6">Property Details</h2>
+            <div>
+              <h2 className="text-xl font-bold text-foreground mb-5"
+                style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                Property Details
+              </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Property Type</span>
+                      <span className="text-muted-foreground">Property Type</span>
                       <span className="font-medium">{property.propertyType}</span>
                     </div>
                     {property.buildingType && (
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Floor</span>
+                        <span className="text-muted-foreground">Floor</span>
                         <span className="font-medium">{property.buildingType}</span>
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Year Built</span>
+                      <span className="text-muted-foreground">Year Built</span>
                       <span className="font-medium">{property.yearBuilt}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Building Age</span>
+                      <span className="text-muted-foreground">Building Age</span>
                       <span className="font-medium">{new Date().getFullYear() - property.yearBuilt} Years</span>
                     </div>
                     {property.garages && (
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Parking</span>
+                        <span className="text-muted-foreground">Parking</span>
                         <span className="font-medium">{property.garages} Covered</span>
                       </div>
                     )}
                     {property.furnished && (
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Furnished</span>
+                        <span className="text-muted-foreground">Furnished</span>
                         <span className="font-medium">{property.furnished}</span>
                       </div>
                     )}
                   </div>
                   <div className="space-y-4">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Total Area</span>
+                      <span className="text-muted-foreground">Total Area</span>
                       <span className="font-medium">{property.area} sq ft</span>
                     </div>
                     {property.lotSize && (
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Lot Size</span>
+                        <span className="text-muted-foreground">Lot Size</span>
                         <span className="font-medium">{property.lotSize} sq ft</span>
                       </div>
                     )}
                     {property.floors && (
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Floors</span>
+                        <span className="text-muted-foreground">Floors</span>
                         <span className="font-medium">{property.floors}</span>
                       </div>
                     )}
                     {property.condition && (
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Condition</span>
+                        <span className="text-muted-foreground">Condition</span>
                         <span className="font-medium">{property.condition}</span>
                       </div>
                     )}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+            </div>
 
-            {/* Features & Amenities */}
-            {property.features && property.features.length > 0 && (
-              <Card>
-                <CardContent className="p-6">
-                  <h2 className="text-xl font-bold text-gray-900 mb-6">Features & Amenities</h2>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {property.features.map((feature, index) => (
-                      <div key={index} className="flex items-center gap-2 text-sm">
-                        <Shield className="h-4 w-4 text-green-600" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Features */}
+            {property.features?.length > 0 && (
+              <div>
+                <h2 className="text-xl font-bold text-foreground mb-4"
+                  style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                  Features & Amenities
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {property.features.map((f, i) => (
+                    <div key={i} className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
+                      {f}
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
 
             {/* Appliances & Utilities */}
-            {((property.appliances && property.appliances.length > 0) ||
-              (property.utilities && property.utilities.length > 0)) && (
-              <Card>
-                <CardContent className="p-6">
-                  <h2 className="text-xl font-bold text-gray-900 mb-6">Appliances & Utilities</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {property.appliances && property.appliances.length > 0 && (
-                      <div>
-                        <h3 className="font-medium text-gray-900 mb-3">Appliances</h3>
-                        <div className="grid grid-cols-1 gap-2">
-                          {property.appliances.map((appliance, index) => (
-                            <div key={index} className="flex items-center gap-2 text-sm">
-                              <Zap className="h-4 w-4 text-blue-600" />
-                              <span>{appliance}</span>
-                            </div>
-                          ))}
+            {(!!property.appliances?.length || !!property.utilities?.length) && (
+              <div>
+                <h2 className="text-xl font-bold text-foreground mb-4"
+                  style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                  Appliances & Utilities
+                </h2>
+                <div className="grid sm:grid-cols-2 gap-6">
+                  {property.appliances && property.appliances.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Appliances</p>
+                      {property.appliances.map((a, i) => (
+                        <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Zap className="h-4 w-4 text-primary flex-shrink-0" />{a}
                         </div>
-                      </div>
-                    )}
-                    {property.utilities && property.utilities.length > 0 && (
-                      <div>
-                        <h3 className="font-medium text-gray-900 mb-3">Utilities</h3>
-                        <div className="grid grid-cols-1 gap-2">
-                          {property.utilities.map((utility, index) => (
-                            <div key={index} className="flex items-center gap-2 text-sm">
-                              <Droplets className="h-4 w-4 text-teal-600" />
-                              <span>{utility}</span>
-                            </div>
-                          ))}
+                      ))}
+                    </div>
+                  )}
+                  {property.utilities && property.utilities.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Utilities</p>
+                      {property.utilities.map((u, i) => (
+                        <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Droplets className="h-4 w-4 text-primary flex-shrink-0" />{u}
                         </div>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Agent Contact */}
+          {/* ── Right: sticky sidebar ────────────────────────────── */}
+          <div className="space-y-5 lg:sticky lg:top-28 lg:self-start">
+
+            {/* Transaction Card */}
+            <div className="border border-primary/20 rounded-2xl p-5 bg-white dark:bg-[hsl(213,50%,11%)] shadow-sm space-y-3">
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
+                Interested in this property?
+              </p>
+              <Button
+                className="w-full bg-primary hover:bg-primary/90 text-white font-semibold h-11"
+                onClick={() => setEscrowDialogOpen(true)}
+                disabled={!!property.agentId && property.agentId === user?.uid}
+              >
+                <Shield className="h-4 w-4 mr-2" />Buy via Escrow
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-2 border-primary text-primary hover:bg-primary hover:text-white bg-transparent font-semibold h-11 transition-colors"
+                onClick={handleMessageSeller}
+              >
+                <MessageSquare className="h-4 w-4 mr-2" />Message Seller
+              </Button>
+              <div className="flex items-start gap-2 bg-primary/5 border border-primary/15 rounded-xl px-3 py-2.5">
+                <Shield className="h-3.5 w-3.5 text-primary flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  <span className="font-semibold text-primary">Escrow protects you.</span>{" "}
+                  Funds held securely until property is delivered.
+                </p>
+              </div>
+            </div>
+
+            {/* Property Specs */}
+            <div className="border border-border rounded-2xl p-5 bg-white dark:bg-[hsl(213,50%,11%)] shadow-sm">
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide mb-3">Property Details</p>
+              <div className="space-y-2.5 text-sm">
+                {[
+                  { label: "Type", value: property.propertyType },
+                  { label: "Listing", value: property.listingType },
+                  ...(property.yearBuilt ? [{ label: "Year Built", value: String(property.yearBuilt) }] : []),
+                  ...(property.furnished ? [{ label: "Furnished", value: property.furnished }] : []),
+                  ...(property.buildingName ? [{ label: "Building", value: property.buildingName }] : []),
+                  ...(property.maintenanceFee ? [{ label: "Maintenance", value: convertAndFormat(property.maintenanceFee) }] : []),
+                ].map(({ label, value }) => (
+                  <div key={label} className="flex justify-between items-center py-2 border-b border-border last:border-0">
+                    <span className="text-muted-foreground">{label}</span>
+                    <span className="font-semibold text-foreground text-right">{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Agent Card */}
             {property.agentName && (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="relative">
-                      <Image
-                        src={property.agentPhoto || "/placeholder.svg?height=60&width=60&query=professional agent"}
-                        alt={property.agentName}
-                        width={60}
-                        height={60}
-                        className="rounded-full object-cover"
-                      />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-gray-900">{property.agentName}</h3>
-                      {property.agentTitle && <p className="text-sm text-gray-600">{property.agentTitle}</p>}
-                      {property.agentCompany && <p className="text-sm text-gray-600">{property.agentCompany}</p>}
-                      {property.agentRating && property.agentReviews && (
-                        <div className="flex items-center gap-1 mt-1">
-                          <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                          <span className="text-xs text-gray-600">
-                            {property.agentRating} ({property.agentReviews} reviews)
-                          </span>
-                        </div>
-                      )}
-                    </div>
+              <div className="border border-border rounded-2xl p-5 bg-white dark:bg-[hsl(213,50%,11%)] shadow-sm">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide mb-4">Listed By</p>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="relative h-12 w-12 rounded-full overflow-hidden bg-muted flex-shrink-0">
+                    {property.agentPhoto ? (
+                      <Image src={property.agentPhoto} alt={property.agentName} fill className="object-cover" />
+                    ) : (
+                      <div className="h-full flex items-center justify-center bg-primary/10">
+                        <span className="text-primary font-bold text-sm">
+                          {property.agentName.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                        </span>
+                      </div>
+                    )}
                   </div>
-
-                  <div className="space-y-3">
-                    {property.agentEmail && (
-                      <Button className="w-full bg-red-600 hover:bg-red-700">
-                        <Mail className="h-4 w-4 mr-2" />
-                        Contact
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground text-sm">{property.agentName}</p>
+                    {property.agentTitle && <p className="text-xs text-muted-foreground">{property.agentTitle}</p>}
+                    {property.agentRating && property.agentReviews && (
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        <span className="text-xs text-muted-foreground">{property.agentRating} · {property.agentReviews} reviews</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  {property.agentPhone && (
+                    <a href={`https://wa.me/${property.agentPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">
+                      <Button variant="outline" className="w-full border-green-600 text-green-600 hover:bg-green-600 hover:text-white bg-transparent text-sm h-9 transition-colors">
+                        <Phone className="h-3.5 w-3.5 mr-2" />WhatsApp
                       </Button>
-                    )}
-                    {property.agentPhone && (
-                      <>
-                        <Button
-                          variant="outline"
-                          className="w-full border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
-                        >
-                          <Phone className="h-4 w-4 mr-2" />
-                          WhatsApp
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full bg-teal-600 text-white border-teal-600 hover:bg-teal-700"
-                        >
-                          <Phone className="h-4 w-4 mr-2" />
-                          {property.agentPhone}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-
-                  <Separator className="my-4" />
-
-                  <div className="text-sm text-gray-600">
-                    {property.agentLanguages && property.agentLanguages.length > 0 && (
-                      <p className="mb-2">Languages: {property.agentLanguages.join(", ")}</p>
-                    )}
-                    <div className="flex items-center gap-4 text-xs">
-                      {property.views && (
-                        <div className="flex items-center gap-1">
-                          <Eye className="h-3 w-3" />
-                          <span>{property.views} views</span>
-                        </div>
-                      )}
-                      {property.saved && (
-                        <div className="flex items-center gap-1">
-                          <Heart className="h-3 w-3" />
-                          <span>{property.saved} saved</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Building Information */}
-            {(property.buildingName ||
-              property.buildingTotalUnits ||
-              property.buildingFloors ||
-              property.buildingFacilities) && (
-              <Card>
-                <CardContent className="p-6">
-                  <h3 className="font-bold text-gray-900 mb-4">Building Information</h3>
-                  <div className="space-y-3 text-sm">
-                    {property.buildingName && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Building Name</span>
-                        <span className="font-medium">{property.buildingName}</span>
-                      </div>
-                    )}
-                    {property.buildingTotalUnits && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Total Units</span>
-                        <span className="font-medium">{property.buildingTotalUnits}</span>
-                      </div>
-                    )}
-                    {property.buildingFloors && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Floors</span>
-                        <span className="font-medium">{property.buildingFloors}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {property.buildingFacilities && property.buildingFacilities.length > 0 && (
-                    <>
-                      <Separator className="my-4" />
-                      <div>
-                        <h4 className="font-medium text-gray-900 mb-2">Building Facilities</h4>
-                        <div className="flex flex-wrap gap-1">
-                          {property.buildingFacilities.map((facility, index) => (
-                            <Badge key={index} variant="secondary" className="text-xs">
-                              {facility}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </>
+                    </a>
                   )}
-                </CardContent>
-              </Card>
+                  {property.agentEmail && (
+                    <a href={`mailto:${property.agentEmail}`}>
+                      <Button variant="outline" className="w-full bg-transparent text-sm h-9">
+                        <Mail className="h-3.5 w-3.5 mr-2" />Email Agent
+                      </Button>
+                    </a>
+                  )}
+                </div>
+              </div>
             )}
 
-            {/* Financial Information */}
-            {(property.maintenanceFee || property.propertyTax || property.insurance) && (
-              <Card>
-                <CardContent className="p-6">
-                  <h3 className="font-bold text-gray-900 mb-4">Monthly Costs</h3>
-                  <div className="space-y-3 text-sm">
-                    {property.maintenanceFee && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Maintenance Fee</span>
-                        <span className="font-medium">{convertAndFormat(property.maintenanceFee)}</span>
-                      </div>
-                    )}
-                    {property.propertyTax && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Property Tax (yearly)</span>
-                        <span className="font-medium">{convertAndFormat(property.propertyTax)}</span>
-                      </div>
-                    )}
-                    {property.insurance && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Insurance (yearly)</span>
-                        <span className="font-medium">{convertAndFormat(property.insurance)}</span>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Map */}
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="font-bold text-gray-900 mb-4">Location</h3>
-                <div className="h-64 sm:h-72 md:h-80 lg:h-64 xl:h-72 w-full">
+            {/* Map — mobile only (desktop shows it beside the carousel) */}
+            {property.location?.lat && (
+              <div className="lg:hidden border border-border rounded-2xl overflow-hidden bg-white dark:bg-[hsl(213,50%,11%)] shadow-sm">
+                <div className="px-5 py-3 border-b border-border">
+                  <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Location</p>
+                </div>
+                <div className="h-56">
                   <LeafletMap
                     center={[property.location.lat, property.location.lng]}
                     zoom={15}
@@ -634,11 +590,33 @@ export default function PropertyDetails({ id }: { id: string }) {
                     addressInput={null}
                   />
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* ── Mobile sticky CTA bar ── */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-[hsl(213,50%,11%)] border-t border-border px-4 py-3 flex gap-2">
+        <Button
+          className="flex-1 bg-primary hover:bg-primary/90 text-white font-semibold h-11"
+          onClick={() => setEscrowDialogOpen(true)}
+          disabled={!!property.agentId && property.agentId === user?.uid}
+        >
+          <Shield className="h-4 w-4 mr-2" />
+          Buy via Escrow
+        </Button>
+        <Button
+          variant="outline"
+          className="flex-1 border-2 border-primary text-primary hover:bg-primary hover:text-white bg-transparent font-semibold h-11 transition-colors"
+          onClick={handleMessageSeller}
+        >
+          <MessageSquare className="h-4 w-4 mr-2" />Message
+        </Button>
+      </div>
+
+      {/* ── Bottom padding so mobile CTA bar doesn't overlap content ── */}
+      <div className="lg:hidden h-20" />
 
       {/* Share Modal */}
       <ShareModal
@@ -649,6 +627,25 @@ export default function PropertyDetails({ id }: { id: string }) {
         propertyImage={property.images?.[0]}
         propertyPrice={convertAndFormat(property.price)}
       />
+
+      {/* Escrow request dialog */}
+      {property.agentId && (
+        <EscrowRequestDialog
+          open={escrowDialogOpen}
+          onClose={() => setEscrowDialogOpen(false)}
+          propertyId={property.id}
+          propertyTitle={property.title}
+          propertyType="property"
+          sellerId={property.agentId}
+          sellerName={property.agentName || "Seller"}
+          sellerEmail={property.agentEmail}
+          price={property.price}
+        />
+      )}
+
+      {/* In-app messaging drawer */}
+      <MessageDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} target={messageTarget} />
     </div>
   )
 }
+

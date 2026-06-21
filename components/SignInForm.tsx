@@ -44,9 +44,9 @@ export function SignInForm() {
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSignIn} className="space-y-4">
-        <div className="space-y-2">
+    <div className="space-y-4">
+      <form onSubmit={handleSignIn} className="space-y-3">
+        <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
@@ -57,7 +57,7 @@ export function SignInForm() {
             required
           />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"
@@ -71,16 +71,14 @@ export function SignInForm() {
           {loading ? <><LoadingSpinner size={16} className="mr-2" /> Signing In...</> : "Sign In"}
         </Button>
       </form>
-      <div className="text-center text-sm">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
         <Link href="/auth/forgot-password" className="text-primary hover:underline">
-          Forgot your password?
+          Forgot password?
         </Link>
-      </div>
-      <div className="text-center text-sm text-muted-foreground">
-        Don't have an account?{' '}
-        <Link href="/auth?tab=signup" className="text-primary hover:underline">
-          Sign up
-        </Link>
+        <span>
+          No account?{' '}
+          <Link href="/auth?tab=signup" className="text-primary hover:underline">Sign up</Link>
+        </span>
       </div>
     </div>
   )

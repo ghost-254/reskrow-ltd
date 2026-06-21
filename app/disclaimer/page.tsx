@@ -11,9 +11,13 @@ export default function DisclaimerPage() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="container mx-auto px-4 py-12 max-w-4xl"
+      className="bg-white dark:bg-[hsl(213,45%,7%)]"
     >
-      <h1 className="text-4xl font-bold mb-8 text-center text-primary">Disclaimer</h1>
+      <div className="bg-primary py-14 text-center mb-12">
+        <p className="text-accent font-semibold text-sm uppercase tracking-widest mb-2">Legal</p>
+        <h1 className="text-4xl font-bold text-white" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>Disclaimer</h1>
+      </div>
+      <div className="container mx-auto px-4 max-w-4xl pb-12">
 
       <Card className="mb-8 bg-primary/5 shadow-md hover:shadow-lg transition-shadow duration-300">
         <CardHeader>
@@ -28,7 +32,7 @@ export default function DisclaimerPage() {
 
       <Card className="mb-8 bg-secondary/5 shadow-md hover:shadow-lg transition-shadow duration-300">
         <CardHeader>
-          <CardTitle className="text-2xl text-secondary">No Warranty</CardTitle>
+          <CardTitle className="text-2xl text-foreground">No Warranty</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
@@ -68,6 +72,7 @@ export default function DisclaimerPage() {
           </p>
         </CardContent>
       </Card>
+    </div>
     </motion.div>
   )
 }
