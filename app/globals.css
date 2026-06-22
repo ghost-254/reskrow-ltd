@@ -223,6 +223,22 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   LEAFLET MAP — contain its internal z-indexes
+   Leaflet panes (tiles 200, overlays 400, markers 600, popups 700) and the
+   zoom/attribution controls (z-index 1000) otherwise bleed OVER the sticky
+   header, CTA bars and page sections when scrolling. Isolating the container
+   into its own stacking context keeps all of that locked inside the map.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.leaflet-container {
+  position: relative;
+  z-index: 0;
+  /* isolate = new stacking context: the map's internal z-indexes (incl. the
+     z-1000 controls) are contained here and can never paint over the header,
+     CTA bars or other page chrome. Internal pane ordering is left untouched. */
+  isolation: isolate;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    SWIPER OVERRIDES
    ═══════════════════════════════════════════════════════════════════════════ */
 .swiper-button-next::after,

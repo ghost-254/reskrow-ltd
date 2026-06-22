@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import emailjs from '@emailjs/browser';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,28 +52,38 @@ export default function AdvertisePage() {
     },
   })
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true)
-    emailjs.send(
-      'service_95g6zzv',
-      'template_8nedhy7',
-      values,
-      'adm7pFVfMWg7MS2ni'
-    ).then((result) => {
-      setIsSubmitting(false)
+    try {
+      const res = await fetch("/api/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "contact",
+          data: {
+            name: values.name,
+            email: values.email,
+            subject: `Advertising enquiry: ${values.adType}${values.company ? ` — ${values.company}` : ""}`,
+            message: values.message,
+          },
+        }),
+      })
+      const json = await res.json()
+      if (!json.ok) throw new Error(json.error || "Send failed")
       toast({
         title: "Quote Request Sent",
         description: "We've received your request and will get back to you soon.",
       })
       form.reset()
-    }, (error) => {
-      setIsSubmitting(false)
+    } catch {
       toast({
         title: "Error",
         description: "There was an error sending your request. Please try again.",
         variant: "destructive",
       })
-    })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const adTypes = [

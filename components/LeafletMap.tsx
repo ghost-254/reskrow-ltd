@@ -56,9 +56,9 @@ const LeafletMap: React.FC<LeafletMapProps> = ({
     const newCenter: [number, number] = [result.y, result.x]
     setMapCenter(newCenter)
     setMapZoom(15)
-    onMapClick!(newCenter)
+    onMapClick?.(newCenter)
     setSearchText(result.label)
-    onAddressChange!(result.label)
+    onAddressChange?.(result.label)
     setSearchResults([])
     if (mapRef.current) {
       mapRef.current.flyTo(newCenter, 15)
@@ -68,7 +68,9 @@ const LeafletMap: React.FC<LeafletMapProps> = ({
   const MapClickHandler: React.FC = () => {
     useMapEvents({
       click: (e) => {
-        onMapClick!([e.latlng.lat, e.latlng.lng])
+        // Only relevant when the map is interactive (listing form). Safely
+        // no-op on display-only maps that don't pass onMapClick.
+        onMapClick?.([e.latlng.lat, e.latlng.lng])
       },
     })
     return null
@@ -89,7 +91,6 @@ const LeafletMap: React.FC<LeafletMapProps> = ({
               <Popup>{searchText || "Location"}</Popup>
             </Marker>
           )}
-          <MapClickHandler />
         </MapContainer>
       </div>
     )

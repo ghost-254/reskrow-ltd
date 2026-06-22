@@ -16,7 +16,8 @@
       "Bash(rm -f middleware.ts app/middleware.ts)",
       "Bash(ls middleware.ts)",
       "Bash(echo \"EXIT: $?\")",
-      "Read(//tmp/**)"
+      "Read(//tmp/**)",
+      "Bash(npm uninstall *)"
     ],
     "additionalDirectories": [
       "C:\\Users\\Dell\\AppData\\Local\\Temp"
