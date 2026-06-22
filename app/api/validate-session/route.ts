@@ -5,6 +5,13 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
+    if (!adminAuth) {
+      return NextResponse.json(
+        { valid: false, error: "Auth service not configured" },
+        { status: 503 }
+      );
+    }
+
     const { token } = await req.json();
 
     if (!token) {

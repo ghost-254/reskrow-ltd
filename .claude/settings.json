@@ -12,7 +12,11 @@
       "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:3000/)",
       "Bash(wait)",
       "Bash(grep -n \"ShareModal\\\\|</div>\\\\s*$\\\\|agentPhone\" app/properties/page.tsx)",
-      "Bash(node scripts/check-listings.cjs)"
+      "Bash(node scripts/check-listings.cjs)",
+      "Bash(rm -f middleware.ts app/middleware.ts)",
+      "Bash(ls middleware.ts)",
+      "Bash(echo \"EXIT: $?\")",
+      "Read(//tmp/**)"
     ],
     "additionalDirectories": [
       "C:\\Users\\Dell\\AppData\\Local\\Temp"

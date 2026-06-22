@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css'
 import { Playfair_Display, DM_Sans } from 'next/font/google'
 import { Toaster } from "@/components/ui/toaster"
 import { ShellLayout } from '@/components/ShellLayout'
+import { CookieConsent } from '@/components/CookieConsent'
 import { Providers } from './providers'
 import { Metadata } from 'next'
 
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ShellLayout>{children}</ShellLayout>
           </div>
           <Toaster />
+          <CookieConsent />
         </Providers>
       </body>
     </html>
