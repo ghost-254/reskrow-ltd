@@ -28,7 +28,11 @@ export function proxy(req: NextRequest) {
   const isProtected = protectedPaths.some((route) => pathname.startsWith(route));
   if (!isProtected) return NextResponse.next();
 
-  const hasSession = Boolean(req.cookies.get("session")?.value);
+  // Accept either the httpOnly server session cookie OR the lightweight
+  // client auth marker. Real authorization is enforced by Firestore rules.
+  const hasSession =
+    Boolean(req.cookies.get("session")?.value) ||
+    Boolean(req.cookies.get("reskrow-auth")?.value);
   if (!hasSession) {
     const url = req.nextUrl.clone();
     url.pathname = "/auth";

@@ -65,13 +65,28 @@ the code handles both.
 If you see `error:0909006C:PEM routines` or `Failed to parse private key` in your
 server logs, the key formatting is wrong — re-paste using Option A.
 
+## ⚠️ Node.js version — must be 22 or newer
+
+`firebase-admin@14` requires **Node ≥ 22**. If your host runs Node 20 you'll see:
+
+```
+npm warn EBADENGINE Unsupported engine { package: 'firebase-admin@14.0.0', required: { node: '>=22' }, current: { node: 'v20.x' } }
+```
+
+The repo already declares this via `engines.node` in `package.json` and a `.nvmrc`,
+but some hosts need it set explicitly:
+
+- **Vercel:** Project → Settings → **Node.js Version** → select **22.x**, then redeploy.
+- **Netlify / Render:** the `.nvmrc` (set to `22`) is picked up automatically.
+
 ## Checklist after setting variables
 
-1. Set **all** variables above on the host.
-2. Set `USE_SECURE_COOKIES=true` and `NEXT_PUBLIC_BASE_URL` to your real domain.
-3. **Redeploy** (env var changes require a new deployment).
-4. Add your production domain to Firebase Console → Authentication → Settings →
+1. Set the **Node.js version to 22.x** on the host.
+2. Set **all** variables above on the host.
+3. Set `USE_SECURE_COOKIES=true` and `NEXT_PUBLIC_BASE_URL` to your real domain.
+4. **Redeploy** (env var + Node version changes require a new deployment).
+5. Add your production domain to Firebase Console → Authentication → Settings →
    **Authorized domains**, or sign-in will be rejected.
-5. Deploy Firestore rules: `node scripts/deploy-rules.cjs` (or via Firebase CLI).
+6. Deploy Firestore rules: `node scripts/deploy-rules.cjs` (or via Firebase CLI).
 
 Once these are set and you redeploy, sign-in, property listing, and emails will all work.

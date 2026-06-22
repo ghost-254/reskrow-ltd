@@ -8,6 +8,9 @@ import {
   sendSubscriptionEmail,
 } from "@/lib/email/emails"
 
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+
 /**
  * Single dispatcher for all transactional emails.
  * POST { type, data }

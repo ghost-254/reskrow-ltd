@@ -15,6 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import { auth, db } from "@/utils/firebase/config";
 import { signOut, User } from "firebase/auth";
+import { clearSession } from "@/utils/firebase/auth";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { MessageSquare } from "lucide-react";
 
@@ -41,7 +42,7 @@ export function UserNav({ user }: { user: User }) {
 
   const handleSignOut = async () => {
     await signOut(auth);
-    await fetch("/api/auth/logout", { method: "POST" });
+    await clearSession();
     router.push("/");
     router.refresh();
   };

@@ -10,7 +10,26 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { auth } from '@/utils/firebase/config';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { setSessionCookie } from '@/utils/firebase/auth';
+import { establishSession } from '@/utils/firebase/auth';
+
+function friendlyAuthError(code?: string): string | null {
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Incorrect email or password."
+    case "auth/invalid-email":
+      return "That email address doesn't look right."
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a moment and try again."
+    case "auth/user-disabled":
+      return "This account has been disabled."
+    case "auth/network-request-failed":
+      return "Network error. Check your connection and try again."
+    default:
+      return null
+  }
+}
 
 export function SignInForm() {
   const [email, setEmail] = useState("")
@@ -25,17 +44,18 @@ export function SignInForm() {
 
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password)
-      const idToken = await userCredential.user.getIdToken()
-      await setSessionCookie(idToken)
+      // Establish session (best-effort, never throws) — sign-in is already successful.
+      await establishSession(userCredential.user)
       toast({
-        title: "Sign In Successful",
-        description: "Welcome back!",
+        title: "Welcome back!",
+        description: "You're signed in.",
       })
       router.push('/')
     } catch (error: any) {
+      // Only genuine auth failures (wrong password, no account, etc.) land here.
       toast({
         title: "Sign In Failed",
-        description: error.message,
+        description: friendlyAuthError(error?.code) || error?.message || "Please check your details and try again.",
         variant: "destructive",
       })
     } finally {

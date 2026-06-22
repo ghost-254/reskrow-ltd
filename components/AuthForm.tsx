@@ -8,6 +8,7 @@ import { SignInForm } from "@/components/SignInForm";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { auth } from "@/utils/firebase/config";
 import { onAuthStateChanged } from "firebase/auth";
+import { establishSession, clearSession } from "@/utils/firebase/auth";
 import Image from "next/image";
 
 export function AuthForm() {
@@ -18,19 +19,11 @@ export function AuthForm() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        const idToken = await user.getIdToken();
-        await fetch("/api/auth/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken }),
-        });
+        // Already (or just) signed in — establish session and redirect home.
+        await establishSession(user);
         router.push("/");
       } else {
-        try {
-          await fetch("/api/auth/logout", { method: "POST" });
-        } catch {
-          // ignore
-        }
+        await clearSession();
         setLoading(false);
       }
     });
